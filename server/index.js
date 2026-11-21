@@ -591,6 +591,35 @@ app.post('/api/evaluators/:id/invite', (req, res) => {
   res.json({ success: true, message: `Account invitation sent successfully to ${evaluator.email}` });
 });
 
+app.delete('/api/evaluators/:id', (req, res) => {
+  try {
+    const { id } = req.params;
+    const evaluator = db.prepare('SELECT * FROM evaluators WHERE id = ?').get(id);
+    if (!evaluator) {
+      return res.status(404).json({ error: 'Evaluator not found' });
+    }
+
+    // 1. Delete assignments and assessments
+    db.prepare('DELETE FROM assignments WHERE evaluator_id = ?').run(id);
+    db.prepare('DELETE FROM assessments WHERE evaluator_id = ?').run(id);
+
+    // 2. Delete evaluator record
+    db.prepare('DELETE FROM evaluators WHERE id = ?').run(id);
+
+    // 3. If login user exists, clear audit log FK reference and delete user
+    if (evaluator.user_id) {
+      db.prepare('UPDATE audit_logs SET performed_by = NULL WHERE performed_by = ?').run(evaluator.user_id);
+      db.prepare('DELETE FROM users WHERE id = ?').run(evaluator.user_id);
+    }
+
+    logAudit('evaluators', id, 'DELETE', null, 'Administrator', evaluator, null, req);
+    res.json({ success: true, message: `Evaluator ${evaluator.full_name} deleted successfully` });
+  } catch (err) {
+    console.error('Error deleting evaluator:', err);
+    res.status(500).json({ error: err.message || 'Failed to delete evaluator' });
+  }
+});
+
 // ----------------------------------------------------
 // ASSIGNMENTS MANAGEMENT
 // ----------------------------------------------------

@@ -15,7 +15,8 @@ import {
   Shield,
   X,
   UserCheck,
-  UserPlus
+  UserPlus,
+  Trash2
 } from 'lucide-react';
 
 interface EvaluatorsProps {
@@ -32,6 +33,8 @@ export const Evaluators: React.FC<EvaluatorsProps> = ({ onNavigate }) => {
   // Modals state
   const [editingEvaluator, setEditingEvaluator] = useState<Evaluator | null>(null);
   const [showAddModal, setShowAddModal] = useState(false);
+  const [evaluatorToDelete, setEvaluatorToDelete] = useState<Evaluator | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
@@ -153,6 +156,29 @@ export const Evaluators: React.FC<EvaluatorsProps> = ({ onNavigate }) => {
 
   const handleResetAccess = (evaluator: Evaluator) => {
     showToast(`Password recovery link generated for ${evaluator.email || evaluator.full_name}`);
+  };
+
+  const handleDeleteConfirm = async () => {
+    if (!evaluatorToDelete) return;
+    setIsDeleting(true);
+    try {
+      const res = await fetch(`/api/evaluators/${evaluatorToDelete.id}`, {
+        method: 'DELETE'
+      });
+      if (res.ok) {
+        showToast(`Evaluator ${evaluatorToDelete.full_name} deleted successfully`);
+        setEvaluatorToDelete(null);
+        await fetchEvaluators();
+      } else {
+        const err = await res.json();
+        alert(err.error || 'Failed to delete evaluator');
+      }
+    } catch (err: any) {
+      console.error(err);
+      alert(err.message || 'Network error while deleting evaluator');
+    } finally {
+      setIsDeleting(false);
+    }
   };
 
   const filtered = evaluators.filter(e => {
@@ -447,13 +473,23 @@ export const Evaluators: React.FC<EvaluatorsProps> = ({ onNavigate }) => {
 
               {/* Actions Footer */}
               <div className="mt-5 pt-3 border-t border-slate-100 flex items-center justify-between text-xs">
-                <button
-                  onClick={() => handleOpenEdit(evaluator)}
-                  className="font-bold text-slate-600 hover:text-navy-900 inline-flex items-center space-x-1 rtl:space-x-reverse"
-                >
-                  <Edit className="w-3.5 h-3.5" />
-                  <span>Edit Contact</span>
-                </button>
+                <div className="flex items-center space-x-2 rtl:space-x-reverse">
+                  <button
+                    onClick={() => handleOpenEdit(evaluator)}
+                    className="font-bold text-slate-600 hover:text-navy-900 inline-flex items-center space-x-1 rtl:space-x-reverse cursor-pointer"
+                  >
+                    <Edit className="w-3.5 h-3.5" />
+                    <span>Edit</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setEvaluatorToDelete(evaluator)}
+                    className="p-1 text-slate-400 hover:text-rose-600 rounded hover:bg-rose-50 transition-colors cursor-pointer"
+                    title="Delete Evaluator"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
+                </div>
 
                 <div className="flex items-center space-x-1.5 rtl:space-x-reverse">
                   {evaluator.needs_review ? (
@@ -542,22 +578,108 @@ export const Evaluators: React.FC<EvaluatorsProps> = ({ onNavigate }) => {
                 />
               </div>
 
-              <div className="flex justify-end space-x-2 rtl:space-x-reverse pt-4 border-t border-slate-100">
+              <div className="flex items-center justify-between pt-4 border-t border-slate-100">
                 <button
                   type="button"
-                  onClick={() => setEditingEvaluator(null)}
-                  className="px-4 py-2 border border-slate-300 rounded-lg font-bold text-slate-600 hover:bg-slate-50"
+                  onClick={() => {
+                    const toDelete = editingEvaluator;
+                    setEditingEvaluator(null);
+                    setEvaluatorToDelete(toDelete);
+                  }}
+                  className="px-3 py-1.5 text-xs text-rose-600 hover:bg-rose-50 border border-rose-200 rounded-lg font-bold inline-flex items-center space-x-1 rtl:space-x-reverse cursor-pointer"
                 >
-                  Cancel
+                  <Trash2 className="w-3.5 h-3.5" />
+                  <span>Delete Evaluator</span>
                 </button>
-                <button
-                  type="submit"
-                  className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-lg shadow-sm"
-                >
-                  Save Contact Info
-                </button>
+
+                <div className="flex items-center space-x-2 rtl:space-x-reverse">
+                  <button
+                    type="button"
+                    onClick={() => setEditingEvaluator(null)}
+                    className="px-4 py-2 border border-slate-300 rounded-lg font-bold text-slate-600 hover:bg-slate-50 cursor-pointer"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-lg shadow-sm cursor-pointer"
+                  >
+                    Save Contact Info
+                  </button>
+                </div>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* Delete Evaluator Confirmation Modal */}
+      {evaluatorToDelete && (
+        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white rounded-xl shadow-2xl max-w-md w-full p-6 relative border border-slate-200 animate-fadeIn">
+            <button
+              onClick={() => setEvaluatorToDelete(null)}
+              className="absolute top-4 right-4 text-slate-400 hover:text-slate-600"
+            >
+              <X className="w-5 h-5" />
+            </button>
+
+            <div className="flex items-center space-x-3 rtl:space-x-reverse mb-4">
+              <div className="w-10 h-10 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center flex-shrink-0">
+                <Trash2 className="w-5 h-5" />
+              </div>
+              <div>
+                <h3 className="text-base font-bold text-navy-900">
+                  Delete Evaluator Profile
+                </h3>
+                <p className="text-xs text-slate-500">
+                  Permanent removal from accredited assessor directory
+                </p>
+              </div>
+            </div>
+
+            <div className="p-3 bg-rose-50 border border-rose-100 rounded-lg text-xs text-rose-800 space-y-1.5 mb-4">
+              <div className="font-bold text-sm">
+                Are you sure you want to delete {evaluatorToDelete.full_name}?
+              </div>
+              <p className="text-[11px] leading-relaxed text-rose-700">
+                This will permanently delete this assessor's profile, revoke any system credentials, and remove their municipal assignments.
+              </p>
+              {evaluatorToDelete.email && (
+                <div className="text-[11px] font-mono bg-white/70 px-2 py-1 rounded border border-rose-200 text-rose-900">
+                  Account: {evaluatorToDelete.email}
+                </div>
+              )}
+            </div>
+
+            <div className="flex items-center justify-end space-x-2 rtl:space-x-reverse pt-2">
+              <button
+                type="button"
+                disabled={isDeleting}
+                onClick={() => setEvaluatorToDelete(null)}
+                className="px-4 py-2 border border-slate-300 rounded-lg text-xs font-bold text-slate-600 hover:bg-slate-50 cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={isDeleting}
+                onClick={handleDeleteConfirm}
+                className="inline-flex items-center px-4 py-2 bg-rose-600 hover:bg-rose-700 disabled:bg-rose-400 text-white text-xs font-bold rounded-lg shadow-sm space-x-1.5 rtl:space-x-reverse transition-all cursor-pointer"
+              >
+                {isDeleting ? (
+                  <>
+                    <div className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+                    <span>Deleting...</span>
+                  </>
+                ) : (
+                  <>
+                    <Trash2 className="w-3.5 h-3.5" />
+                    <span>Yes, Delete Evaluator</span>
+                  </>
+                )}
+              </button>
+            </div>
           </div>
         </div>
       )}
