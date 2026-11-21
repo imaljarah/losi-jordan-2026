@@ -100,6 +100,21 @@ export function getMunicipalityConsolidatedAnswers(municipalityId, db) {
     ORDER BY q.indicator_code
   `).all();
 
+  // If municipality has no assignments, it is unassigned with no evaluation scores
+  const hasAssignments = db.prepare('SELECT COUNT(*) as c FROM assignments WHERE municipality_id = ?').get(municipalityId).c;
+  if (hasAssignments === 0) {
+    return questions.map(q => ({
+      ...q,
+      question_id: q.id,
+      choice: 'unanswered',
+      score: 0,
+      evidence_url: '',
+      comments: '',
+      is_approved: false,
+      is_conflict: false
+    }));
+  }
+
   // Get submitted or under review assessments for this municipality
   let assessments = db.prepare(`
     SELECT id, evaluator_id, status FROM assessments 

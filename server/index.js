@@ -783,7 +783,24 @@ app.post('/api/assignments', (req, res) => {
 });
 
 app.delete('/api/assignments/:id', (req, res) => {
-  db.prepare('DELETE FROM assignments WHERE id = ?').run(req.params.id);
+  const asg = db.prepare('SELECT * FROM assignments WHERE id = ?').get(req.params.id);
+  if (asg) {
+    // Delete assessment answers for assessments of this assignment
+    const assessList = db.prepare('SELECT id FROM assessments WHERE assignment_id = ?').all(asg.id);
+    for (const a of assessList) {
+      db.prepare('DELETE FROM assessment_answers WHERE assessment_id = ?').run(a.id);
+    }
+    db.prepare('DELETE FROM assessments WHERE assignment_id = ?').run(asg.id);
+    db.prepare('DELETE FROM assignments WHERE id = ?').run(asg.id);
+
+    // If municipality has no remaining assignments, clean up final_answers and review_decisions
+    const remaining = db.prepare('SELECT COUNT(*) as c FROM assignments WHERE municipality_id = ?').get(asg.municipality_id).c;
+    if (remaining === 0) {
+      db.prepare('DELETE FROM final_answers WHERE municipality_id = ?').run(asg.municipality_id);
+      db.prepare('DELETE FROM review_decisions WHERE municipality_id = ?').run(asg.municipality_id);
+    }
+  }
+
   logAudit('assignments', req.params.id, 'DELETE', null, 'Administrator', null, null, req);
   res.json({ success: true });
 });
@@ -1233,28 +1250,48 @@ app.get('/api/results', (req, res) => {
   const totalQuestions = db.prepare('SELECT COUNT(*) as c FROM questions WHERE active = 1').get().c;
 
   const results = municipalities.map(m => {
-    // Consolidated answers for this municipality (exactly 100 questions, no duplication)
-    const answers = getMunicipalityConsolidatedAnswers(m.id, db);
-    const domainScores = calculateDomainScores(answers, categories);
+    const asgCount = db.prepare('SELECT COUNT(*) as c FROM assignments WHERE municipality_id = ?').get(m.id).c;
+    const hasAssignment = asgCount > 0;
+
     let totalYes = 0;
     let totalAnswered = 0;
+    let domainScores = [];
+    let isFinalized = false;
+    let status = 'Not Assigned';
 
-    for (const a of answers) {
-      if (a.choice === 'yes' || a.score === 1) {
-        totalYes++;
-        totalAnswered++;
-      } else if (a.choice === 'no' || a.score === 0) {
-        totalAnswered++;
+    if (hasAssignment) {
+      // Consolidated answers for this municipality (exactly 100 questions, no duplication)
+      const answers = getMunicipalityConsolidatedAnswers(m.id, db);
+      domainScores = calculateDomainScores(answers, categories);
+
+      for (const a of answers) {
+        if (a.choice === 'yes' || a.score === 1) {
+          totalYes++;
+          totalAnswered++;
+        } else if (a.choice === 'no' || a.score === 0) {
+          totalAnswered++;
+        }
       }
+
+      // Assessment overall status
+      const statusRow = db.prepare('SELECT MAX(status) as st FROM assessments WHERE municipality_id = ?').get(m.id);
+      const finalAnswerCount = db.prepare('SELECT COUNT(*) as c FROM final_answers WHERE municipality_id = ?').get(m.id).c;
+      isFinalized = finalAnswerCount === totalQuestions && totalQuestions > 0;
+      status = isFinalized ? 'Approved' : (statusRow?.st || 'in_progress');
+    } else {
+      domainScores = categories.map(cat => ({
+        categoryId: cat.id,
+        categoryCode: cat.code,
+        name_en: cat.name_en,
+        name_ar: cat.name_ar,
+        totalQuestions: 0,
+        scoreRaw: 0,
+        scorePercentage: 0
+      }));
     }
 
-    const pct = totalQuestions > 0 ? (totalYes / totalQuestions) * 100 : 0;
-    const completionPct = totalQuestions > 0 ? (totalAnswered / totalQuestions) * 100 : 0;
-
-    // Assessment overall status
-    const statusRow = db.prepare('SELECT MAX(status) as st FROM assessments WHERE municipality_id = ?').get(m.id);
-    const finalAnswerCount = db.prepare('SELECT COUNT(*) as c FROM final_answers WHERE municipality_id = ?').get(m.id).c;
-    const isFinalized = finalAnswerCount === totalQuestions;
+    const pct = (hasAssignment && totalQuestions > 0) ? (totalYes / totalQuestions) * 100 : 0;
+    const completionPct = (hasAssignment && totalQuestions > 0) ? (totalAnswered / totalQuestions) * 100 : 0;
 
     return {
       municipalityId: m.id,
@@ -1263,18 +1300,31 @@ app.get('/api/results', (req, res) => {
       website_url: m.website_url,
       included_in_2022: Boolean(m.included_in_2022),
       status_2022: m.status_2022,
+      hasAssignment,
       rawScore: totalYes,
       percentageScore: Math.round(pct * 100) / 100,
       completionPercentage: Math.round(completionPct),
       isFinalized,
-      status: isFinalized ? 'Approved' : (statusRow?.st || 'Not Started'),
+      status,
       domainScores
     };
   });
 
-  // Sort descending by raw score
-  results.sort((a, b) => b.rawScore - a.rawScore);
-  results.forEach((r, i) => { r.rank = i + 1; });
+  // Sort descending by raw score, with assigned municipalities first
+  results.sort((a, b) => {
+    if (a.hasAssignment && !b.hasAssignment) return -1;
+    if (!a.hasAssignment && b.hasAssignment) return 1;
+    return b.rawScore - a.rawScore;
+  });
+
+  let assignedRank = 1;
+  results.forEach((r) => {
+    if (r.hasAssignment) {
+      r.rank = assignedRank++;
+    } else {
+      r.rank = '-';
+    }
+  });
 
   res.json({ results, categories });
 });

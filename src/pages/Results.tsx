@@ -30,6 +30,7 @@ export const Results: React.FC<ResultsProps> = ({ onNavigate }) => {
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState<'rankings' | 'domains' | 'indicators' | 'cohort'>('rankings');
   const [searchTerm, setSearchTerm] = useState('');
+  const [filterAssignment, setFilterAssignment] = useState<'all' | 'assigned' | 'unassigned'>('all');
 
   const fetchResults = async () => {
     try {
@@ -49,6 +50,19 @@ export const Results: React.FC<ResultsProps> = ({ onNavigate }) => {
 
   useEffect(() => {
     fetchResults();
+
+    const handleDataChanged = () => {
+      fetchResults();
+    };
+
+    window.addEventListener('losi-data-changed', handleDataChanged);
+    // Poll every 6s so whenever assignments or assessments change, Results updates live
+    const interval = setInterval(fetchResults, 6000);
+
+    return () => {
+      window.removeEventListener('losi-data-changed', handleDataChanged);
+      clearInterval(interval);
+    };
   }, []);
 
   if (loading) {
@@ -63,9 +77,17 @@ export const Results: React.FC<ResultsProps> = ({ onNavigate }) => {
   }
 
   const filteredResults = results.filter(r => {
-    return r.name_en.toLowerCase().includes(searchTerm.toLowerCase()) ||
-           r.name_ar.includes(searchTerm);
+    const matchesSearch = r.name_en.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                          r.name_ar.includes(searchTerm);
+    if (!matchesSearch) return false;
+    if (filterAssignment === 'assigned') return r.hasAssignment;
+    if (filterAssignment === 'unassigned') return !r.hasAssignment;
+    return true;
   });
+
+  const assignedCount = results.filter(r => r.hasAssignment).length;
+  const unassignedCount = results.filter(r => !r.hasAssignment).length;
+  const evaluatedPodium = results.filter(r => r.hasAssignment && r.rawScore > 0);
 
   // Calculate cohort comparison
   const cohort2022 = results.filter(r => r.status_2022 === 'Yes');
@@ -127,7 +149,7 @@ export const Results: React.FC<ResultsProps> = ({ onNavigate }) => {
               : 'border-transparent text-slate-500 hover:text-navy-900'
           }`}
         >
-          National Municipal Rankings (15)
+          National Municipal Rankings ({results.length})
         </button>
         <button
           onClick={() => setActiveTab('domains')}
@@ -165,55 +187,98 @@ export const Results: React.FC<ResultsProps> = ({ onNavigate }) => {
       {activeTab === 'rankings' && (
         <div className="space-y-4">
           
-          {/* Top 3 Podium Highlights */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            {results.slice(0, 3).map((top, idx) => {
-              const medals = ['bg-amber-100 text-amber-800 border-amber-300', 'bg-slate-200 text-slate-800 border-slate-300', 'bg-orange-100 text-orange-800 border-orange-300'];
-              const labels = ['1st Place (National Leader)', '2nd Place', '3rd Place'];
-              return (
-                <div key={top.municipalityId} className="bg-white rounded-xl border border-slate-200 p-5 shadow-sm relative overflow-hidden">
-                  <div className="flex items-center justify-between">
-                    <span className={`text-[11px] font-extrabold px-2.5 py-0.5 rounded-full border ${medals[idx]}`}>
-                      {labels[idx]}
-                    </span>
-                    <span className="font-mono text-2xl font-extrabold text-navy-900">
-                      #{top.rank}
-                    </span>
-                  </div>
-
-                  <h3 className="text-base font-extrabold text-navy-900 mt-3">{top.name_en}</h3>
-                  <div className="text-xs font-arabic text-slate-500">{top.name_ar}</div>
-
-                  <div className="mt-4 pt-3 border-t border-slate-100 flex items-baseline justify-between">
-                    <div>
-                      <div className="text-[10px] text-slate-500 font-semibold uppercase">Overall LOSI</div>
-                      <div className="text-2xl font-extrabold text-blue-600 font-mono">{top.percentageScore}%</div>
+          {/* Top Podium Highlights (Only assigned municipalities with evaluation scores) */}
+          {evaluatedPodium.length > 0 && (
+            <div className={`grid grid-cols-1 ${
+              evaluatedPodium.length === 1 
+                ? 'md:grid-cols-1 max-w-sm mx-auto' 
+                : (evaluatedPodium.length === 2 
+                    ? 'md:grid-cols-2 max-w-2xl mx-auto' 
+                    : 'md:grid-cols-3')
+            } gap-4`}>
+              {evaluatedPodium.slice(0, 3).map((top, idx) => {
+                const medals = ['bg-amber-100 text-amber-800 border-amber-300', 'bg-slate-200 text-slate-800 border-slate-300', 'bg-orange-100 text-orange-800 border-orange-300'];
+                const labels = ['1st Place (National Leader)', '2nd Place', '3rd Place'];
+                return (
+                  <div key={top.municipalityId} className="bg-white rounded-xl border border-slate-200 p-5 shadow-sm relative overflow-hidden">
+                    <div className="flex items-center justify-between">
+                      <span className={`text-[11px] font-extrabold px-2.5 py-0.5 rounded-full border ${medals[idx]}`}>
+                        {labels[idx]}
+                      </span>
+                      <span className="font-mono text-2xl font-extrabold text-navy-900">
+                        #{top.rank}
+                      </span>
                     </div>
-                    <div className="text-right">
-                      <div className="text-[10px] text-slate-500 font-semibold uppercase">Raw Yes Answers</div>
-                      <div className="text-sm font-bold text-navy-900 font-mono">{top.rawScore} / 100</div>
+
+                    <h3 className="text-base font-extrabold text-navy-900 mt-3">{top.name_en}</h3>
+                    <div className="text-xs font-arabic text-slate-500">{top.name_ar}</div>
+
+                    <div className="mt-4 pt-3 border-t border-slate-100 flex items-baseline justify-between">
+                      <div>
+                        <div className="text-[10px] text-slate-500 font-semibold uppercase">Overall LOSI</div>
+                        <div className="text-2xl font-extrabold text-blue-600 font-mono">{top.percentageScore}%</div>
+                      </div>
+                      <div className="text-right">
+                        <div className="text-[10px] text-slate-500 font-semibold uppercase">Raw Yes Answers</div>
+                        <div className="text-sm font-bold text-navy-900 font-mono">{top.rawScore} / 100</div>
+                      </div>
                     </div>
                   </div>
-                </div>
-              );
-            })}
-          </div>
+                );
+              })}
+            </div>
+          )}
 
           {/* Full Rankings Table */}
           <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-            <div className="p-4 border-b border-slate-200 flex items-center justify-between">
-              <h2 className="text-sm font-bold text-navy-900">
-                Official Municipal LOSI League Table
-              </h2>
-              <div className="relative w-64">
-                <Search className="w-4 h-4 absolute left-3 rtl:right-3 rtl:left-auto top-2.5 text-slate-400" />
-                <input
-                  type="text"
-                  placeholder="Filter table..."
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                  className="w-full pl-9 pr-3 rtl:pr-9 rtl:pl-3 py-1.5 text-xs rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-500"
-                />
+            <div className="p-4 border-b border-slate-200 flex flex-col md:flex-row gap-3 items-center justify-between">
+              <div>
+                <h2 className="text-sm font-bold text-navy-900">
+                  Official Municipal LOSI League Table
+                </h2>
+                <div className="text-[11px] text-slate-500 mt-0.5">
+                  {assignedCount} Assigned & Evaluated • {unassignedCount} Unassigned
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2 w-full md:w-auto justify-end">
+                <div className="flex items-center space-x-1 rtl:space-x-reverse text-xs">
+                  <button
+                    onClick={() => setFilterAssignment('all')}
+                    className={`px-2.5 py-1 rounded text-xs font-semibold cursor-pointer transition-colors ${
+                      filterAssignment === 'all' ? 'bg-navy-900 text-white shadow-sm' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                    }`}
+                  >
+                    All ({results.length})
+                  </button>
+                  <button
+                    onClick={() => setFilterAssignment('assigned')}
+                    className={`px-2.5 py-1 rounded text-xs font-semibold cursor-pointer transition-colors ${
+                      filterAssignment === 'assigned' ? 'bg-blue-600 text-white font-bold shadow-sm' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                    }`}
+                  >
+                    Assigned ({assignedCount})
+                  </button>
+                  <button
+                    onClick={() => setFilterAssignment('unassigned')}
+                    className={`px-2.5 py-1 rounded text-xs font-semibold cursor-pointer transition-colors ${
+                      filterAssignment === 'unassigned' ? 'bg-slate-700 text-white font-bold shadow-sm' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                    }`}
+                  >
+                    Unassigned ({unassignedCount})
+                  </button>
+                </div>
+
+                <div className="relative w-full sm:w-56">
+                  <Search className="w-4 h-4 absolute left-3 rtl:right-3 rtl:left-auto top-2.5 text-slate-400" />
+                  <input
+                    type="text"
+                    placeholder="Search municipality..."
+                    value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.target.value)}
+                    className="w-full pl-9 pr-3 rtl:pr-9 rtl:pl-3 py-1 text-xs rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  />
+                </div>
               </div>
             </div>
 
@@ -235,7 +300,7 @@ export const Results: React.FC<ResultsProps> = ({ onNavigate }) => {
                   {filteredResults.map((r) => (
                     <tr key={r.municipalityId} className="hover:bg-slate-50/70 transition-colors">
                       <td className="px-4 py-3.5 font-mono font-extrabold text-navy-900 text-sm">
-                        #{r.rank}
+                        {r.rank !== '-' ? `#${r.rank}` : <span className="text-slate-300 font-normal">-</span>}
                       </td>
                       <td className="px-4 py-3.5">
                         <div className="font-extrabold text-navy-900 text-sm">{r.name_en}</div>
@@ -263,8 +328,14 @@ export const Results: React.FC<ResultsProps> = ({ onNavigate }) => {
                         {r.percentageScore}%
                       </td>
                       <td className="px-3 py-3.5">
-                        <span className="px-2 py-0.5 rounded text-[10px] font-semibold bg-slate-100 text-slate-700 border">
-                          {r.status}
+                        <span className={`px-2 py-0.5 rounded text-[10px] font-semibold border ${
+                          r.status === 'Approved'
+                            ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                            : r.status === 'in_progress' || r.status === 'submitted'
+                            ? 'bg-blue-50 text-blue-800 border-blue-200'
+                            : 'bg-slate-100 text-slate-500 border-slate-200'
+                        }`}>
+                          {r.status ? r.status.replace('_', ' ') : 'Not Assigned'}
                         </span>
                       </td>
                       <td className="px-4 py-3.5 text-right rtl:text-left">
