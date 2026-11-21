@@ -124,6 +124,7 @@ export const AssessmentForm: React.FC<AssessmentFormProps> = ({ assessmentId, on
             total_unanswered: data.stats.totalUnanswered
           }));
         }
+        window.dispatchEvent(new Event('losi-data-changed'));
       } else {
         setSaveStatus('error');
       }
@@ -201,6 +202,7 @@ export const AssessmentForm: React.FC<AssessmentFormProps> = ({ assessmentId, on
       if (res.ok) {
         setShowSubmitModal(false);
         fetchAssessmentData();
+        window.dispatchEvent(new Event('losi-data-changed'));
       } else {
         const data = await res.json();
         setSubmitError(data.error || 'Failed to submit evaluation');
@@ -278,7 +280,10 @@ export const AssessmentForm: React.FC<AssessmentFormProps> = ({ assessmentId, on
           
           <div className="flex items-center space-x-3 rtl:space-x-reverse">
             <button
-              onClick={onBack}
+              onClick={() => {
+                window.dispatchEvent(new Event('losi-data-changed'));
+                onBack();
+              }}
               className="p-2 rounded-lg border border-slate-200 hover:bg-slate-100 text-slate-600 transition-colors"
               title="Return to Assignments"
             >

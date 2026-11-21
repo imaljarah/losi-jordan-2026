@@ -702,6 +702,7 @@ app.delete('/api/evaluators/:id', (req, res) => {
 // ASSIGNMENTS MANAGEMENT
 // ----------------------------------------------------
 app.get('/api/assignments', (req, res) => {
+  const totalQuestions = db.prepare('SELECT COUNT(*) as c FROM questions WHERE active = 1').get().c;
   const rows = db.prepare(`
     SELECT 
       asg.id as assignment_id,
@@ -718,15 +719,27 @@ app.get('/api/assignments', (req, res) => {
       COALESCE(a.status, 'not_started') as assessment_status,
       COALESCE(a.percentage_score, 0) as score_percentage,
       COALESCE(a.total_yes, 0) as total_yes,
-      COALESCE(a.total_unanswered, 100) as total_unanswered
+      COALESCE(a.total_no, 0) as total_no,
+      COALESCE(
+        (SELECT COUNT(*) FROM assessment_answers ans WHERE ans.assessment_id = a.id AND ans.answer_choice IS NOT NULL),
+        (COALESCE(a.total_yes, 0) + COALESCE(a.total_no, 0)),
+        0
+      ) as total_answered,
+      COALESCE(a.total_unanswered, ?) as total_unanswered
     FROM assignments asg
     JOIN municipalities m ON asg.municipality_id = m.id
     JOIN evaluators e ON asg.evaluator_id = e.id
     LEFT JOIN assessments a ON a.assignment_id = asg.id
     ORDER BY m.name_en, e.full_name
-  `).all();
+  `).all(totalQuestions);
 
-  res.json(rows);
+  res.json(rows.map(r => ({
+    ...r,
+    total_questions: totalQuestions,
+    total_answered: (r.assessment_status === 'submitted' || r.assessment_status === 'approved')
+      ? totalQuestions
+      : (r.total_answered || 0)
+  })));
 });
 
 app.post('/api/assignments', (req, res) => {

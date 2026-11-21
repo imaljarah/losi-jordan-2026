@@ -40,7 +40,6 @@ export const Assignments: React.FC<AssignmentsProps> = ({ onNavigate }) => {
       ]);
       if (asgRes.ok) {
         setAssignments(await asgRes.json());
-        window.dispatchEvent(new Event('losi-data-changed'));
       }
       if (munRes.ok) setMunicipalities(await munRes.json());
       if (evalRes.ok) setEvaluators(await evalRes.json());
@@ -53,6 +52,19 @@ export const Assignments: React.FC<AssignmentsProps> = ({ onNavigate }) => {
 
   useEffect(() => {
     fetchData();
+
+    const handleDataChanged = () => {
+      fetchData();
+    };
+
+    window.addEventListener('losi-data-changed', handleDataChanged);
+    // Poll every 5s so when an evaluator submits or saves answers, assignments page updates live
+    const interval = setInterval(fetchData, 5000);
+
+    return () => {
+      window.removeEventListener('losi-data-changed', handleDataChanged);
+      clearInterval(interval);
+    };
   }, []);
 
   const handleOpenModal = () => {
@@ -76,6 +88,7 @@ export const Assignments: React.FC<AssignmentsProps> = ({ onNavigate }) => {
       if (res.ok) {
         setShowModal(false);
         fetchData();
+        window.dispatchEvent(new Event('losi-data-changed'));
       }
     } catch (err) {
       console.error(err);
@@ -86,7 +99,10 @@ export const Assignments: React.FC<AssignmentsProps> = ({ onNavigate }) => {
     if (!confirm('Are you sure you want to remove this assignment?')) return;
     try {
       const res = await fetch(`/api/assignments/${id}`, { method: 'DELETE' });
-      if (res.ok) fetchData();
+      if (res.ok) {
+        fetchData();
+        window.dispatchEvent(new Event('losi-data-changed'));
+      }
     } catch (err) {
       console.error(err);
     }
@@ -196,8 +212,14 @@ export const Assignments: React.FC<AssignmentsProps> = ({ onNavigate }) => {
             </thead>
             <tbody className="divide-y divide-slate-100">
               {filtered.map((asg) => {
-                const isSubmitted = asg.assessment_status === 'submitted';
-                const answered = 100 - (asg.total_unanswered || 100);
+                const totalQ = asg.total_questions || 100;
+                const isSubmitted = asg.assessment_status === 'submitted' || asg.assessment_status === 'approved';
+                const answered = isSubmitted
+                  ? totalQ
+                  : (asg.total_answered !== undefined
+                      ? asg.total_answered
+                      : Math.max(0, totalQ - (asg.total_unanswered ?? totalQ)));
+                const answeredPct = totalQ > 0 ? Math.round((answered / totalQ) * 100) : 0;
                 return (
                   <tr key={asg.assignment_id} className="hover:bg-slate-50/70 transition-colors">
                     <td className="px-4 py-4">
@@ -221,7 +243,7 @@ export const Assignments: React.FC<AssignmentsProps> = ({ onNavigate }) => {
                     </td>
                     <td className="px-3 py-4">
                       <span className={`inline-flex px-2 py-0.5 rounded text-[11px] font-semibold capitalize border ${
-                        asg.assessment_status === 'submitted' || asg.assessment_status === 'approved'
+                        isSubmitted
                           ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
                           : asg.assessment_status === 'in_progress'
                           ? 'bg-amber-50 text-amber-800 border-amber-200'
@@ -234,11 +256,11 @@ export const Assignments: React.FC<AssignmentsProps> = ({ onNavigate }) => {
                       <div className="flex items-center space-x-2 rtl:space-x-reverse">
                         <div className="w-16 bg-slate-100 h-2 rounded-full overflow-hidden">
                           <div
-                            className={`h-full rounded-full ${answered === 100 ? 'bg-emerald-500' : 'bg-blue-600'}`}
-                            style={{ width: `${answered}%` }}
+                            className={`h-full rounded-full transition-all duration-300 ${answered >= totalQ ? 'bg-emerald-500' : 'bg-blue-600'}`}
+                            style={{ width: `${Math.min(100, answeredPct)}%` }}
                           />
                         </div>
-                        <span className="font-mono text-[11px] font-bold">{answered} / 100</span>
+                        <span className="font-mono text-[11px] font-bold">{answered} / {totalQ}</span>
                       </div>
                     </td>
                     <td className="px-3 py-4 font-mono font-bold text-navy-900 text-xs">
