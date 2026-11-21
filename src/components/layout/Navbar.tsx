@@ -1,7 +1,7 @@
 import React from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../context/LanguageContext';
-import { Globe, Shield, UserCheck, ChevronDown, Award } from 'lucide-react';
+import { Globe, Shield, UserCheck, ChevronDown, Award, LogOut } from 'lucide-react';
 
 interface NavbarProps {
   onToggleSidebar: () => void;
@@ -108,6 +108,16 @@ export const Navbar: React.FC<NavbarProps> = ({ onToggleSidebar }) => {
               </div>
             </div>
           </div>
+
+          {/* Sign Out Button */}
+          <button
+            onClick={logout}
+            className="flex items-center space-x-1.5 rtl:space-x-reverse px-2.5 py-1.5 rounded-lg text-xs font-semibold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 transition-colors cursor-pointer"
+            title={t('nav.logout')}
+          >
+            <LogOut className="w-3.5 h-3.5 text-rose-600" />
+            <span className="hidden sm:inline">{t('nav.logout')}</span>
+          </button>
 
         </div>
 

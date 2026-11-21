@@ -134,16 +134,20 @@ app.post('/api/auth/login', (req, res) => {
 
 app.get('/api/auth/me', (req, res) => {
   const authHeader = req.headers.authorization;
-  if (!authHeader) {
-    // Return default admin session for seamless local development
-    const admin = db.prepare("SELECT * FROM users WHERE role = 'admin' LIMIT 1").get();
-    return res.json({ user: admin, evaluator: null });
+  if (!authHeader || !authHeader.startsWith('Bearer ')) {
+    return res.status(401).json({ user: null, error: 'Not authenticated' });
   }
 
-  const userId = authHeader.replace('Bearer ', '').split('-')[1];
+  const token = authHeader.replace('Bearer ', '');
+  const parts = token.split('-');
+  const userId = parts[1];
+  if (!userId) {
+    return res.status(401).json({ user: null, error: 'Invalid token' });
+  }
+
   const user = db.prepare('SELECT * FROM users WHERE id = ?').get(userId);
   if (!user) {
-    return res.status(401).json({ error: 'Session expired' });
+    return res.status(401).json({ user: null, error: 'Session expired' });
   }
 
   let evaluator = null;
@@ -151,7 +155,23 @@ app.get('/api/auth/me', (req, res) => {
     evaluator = db.prepare('SELECT * FROM evaluators WHERE user_id = ? OR LOWER(email) = ?').get(user.id, user.email.toLowerCase());
   }
 
-  res.json({ user, evaluator });
+  res.json({
+    user: {
+      id: user.id,
+      email: user.email,
+      fullName: user.full_name,
+      role: user.role,
+      phone: user.phone
+    },
+    evaluator: evaluator ? {
+      id: evaluator.id,
+      fullName: evaluator.full_name,
+      email: evaluator.email,
+      phone: evaluator.phone,
+      accountStatus: evaluator.account_status,
+      needsReview: Boolean(evaluator.needs_review)
+    } : null
+  });
 });
 
 app.post('/api/auth/logout', (req, res) => {

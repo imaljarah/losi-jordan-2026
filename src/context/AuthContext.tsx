@@ -29,16 +29,28 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const fetchSession = async () => {
     try {
       const token = localStorage.getItem('losi_auth_token');
+      if (!token) {
+        setUser(null);
+        setEvaluator(null);
+        setLoading(false);
+        return;
+      }
       const res = await fetch('/api/auth/me', {
-        headers: token ? { Authorization: `Bearer ${token}` } : {}
+        headers: { Authorization: `Bearer ${token}` }
       });
       if (res.ok) {
         const data = await res.json();
         setUser(data.user);
         setEvaluator(data.evaluator || null);
+      } else {
+        localStorage.removeItem('losi_auth_token');
+        setUser(null);
+        setEvaluator(null);
       }
     } catch (err) {
       console.error('Session load error:', err);
+      setUser(null);
+      setEvaluator(null);
     } finally {
       setLoading(false);
     }
@@ -71,8 +83,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const logout = () => {
     localStorage.removeItem('losi_auth_token');
-    // Default to admin for seamless evaluation
-    login('admin@losijordan.gov.jo', 'Admin@2026');
+    setUser(null);
+    setEvaluator(null);
   };
 
   const quickSwitch = async (target: 'admin' | string) => {

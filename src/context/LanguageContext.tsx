@@ -90,7 +90,22 @@ const translations: Record<Language, Record<string, string>> = {
     'form.progress': 'Evaluation Progress',
     'form.unanswered_warning': 'Please provide an answer for all indicators before final submission.',
     'form.submit_confirm': 'Are you sure you want to submit? Once submitted, the assessment becomes locked for administrator review.',
-    'form.missing_evidence_warning': 'Indicator marked as Yes: It is strongly recommended to provide an official Evidence URL.'
+    'form.missing_evidence_warning': 'Indicator marked as Yes: It is strongly recommended to provide an official Evidence URL.',
+
+    // Authentication & Login
+    'auth.login_title': 'Sign In to LOSI Jordan 2026',
+    'auth.login_subtitle': 'Local Online Service Index Assessment Platform',
+    'auth.portal_desc': 'Authorized Municipal Assessment Portal — Jordan 2026 Study',
+    'auth.email': 'Email Address',
+    'auth.password': 'Password',
+    'auth.remember_me': 'Remember this session',
+    'auth.signin_btn': 'Sign In',
+    'auth.authenticating': 'Authenticating...',
+    'auth.error_invalid': 'Invalid email or password. Please verify credentials.',
+    'auth.quick_select': 'Quick Demo Sign-In (1-Click)',
+    'auth.admin_account': 'Lead Administrator',
+    'auth.evaluator_account': 'Municipal Evaluator',
+    'auth.switch_account': 'Switch Account'
   },
   ar: {
     // Platform Titles
@@ -172,7 +187,22 @@ const translations: Record<Language, Record<string, string>> = {
     'form.progress': 'مستوى إنجاز التقييم',
     'form.unanswered_warning': 'يرجى الإجابة على جميع المعايير الـ 100 قبل تقديم التقييم النهائي.',
     'form.submit_confirm': 'هل أنت متأكد من تقديم التقييم النهائي؟ بمجرد الإرسال، سيتم قفل التقييم ونقله للمراجعة الإدارية.',
-    'form.missing_evidence_warning': 'عند اختيار نعم، يوصى بشدة بإرفاق رابط الدليل أو المرجع الرسمي.'
+    'form.missing_evidence_warning': 'عند اختيار نعم، يوصى بشدة بإرفاق رابط الدليل أو المرجع الرسمي.',
+
+    // Authentication & Login
+    'auth.login_title': 'تسجيل الدخول — مؤشر الخدمات الإلكترونية المحلية 2026',
+    'auth.login_subtitle': 'منصة تقييم الخدمات الإلكترونية والحضور الرقمي للبلديات الأردنية',
+    'auth.portal_desc': 'بوابة التقييم الرقمي المعتمدة للبلديات والسلطات — دراسة الأردن 2026',
+    'auth.email': 'البريد الإلكتروني',
+    'auth.password': 'كلمة المرور',
+    'auth.remember_me': 'تذكر الجلسة على هذا المتصفح',
+    'auth.signin_btn': 'تسجيل الدخول',
+    'auth.authenticating': 'جارٍ التحقق...',
+    'auth.error_invalid': 'البريد الإلكتروني أو كلمة المرور غير صحيحة. يرجى التأكد من البيانات.',
+    'auth.quick_select': 'الدخول التجريبي السريع (ضغطة واحدة)',
+    'auth.admin_account': 'المسؤول العام للنظام',
+    'auth.evaluator_account': 'مقيّم بلدي معتمد',
+    'auth.switch_account': 'تبديل الحساب'
   }
 };
 

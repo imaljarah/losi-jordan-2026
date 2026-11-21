@@ -15,7 +15,8 @@ import {
   CheckCircle2,
   ArrowRight,
   ExternalLink,
-  ShieldCheck
+  ShieldCheck,
+  LogOut
 } from 'lucide-react';
 
 interface SidebarProps {
@@ -26,7 +27,7 @@ interface SidebarProps {
 }
 
 export const Sidebar: React.FC<SidebarProps> = ({ currentTab, onSelectTab, isOpen, onClose }) => {
-  const { role, user, evaluator } = useAuth();
+  const { role, user, evaluator, logout } = useAuth();
   const { t } = useLanguage();
 
   const adminNavItems = [
@@ -147,6 +148,18 @@ export const Sidebar: React.FC<SidebarProps> = ({ currentTab, onSelectTab, isOpe
           <div className="text-[11px] text-slate-400 truncate mt-0.5">
             {user?.email}
           </div>
+
+          {/* Sign Out Button in Sidebar */}
+          <button
+            onClick={() => {
+              logout();
+              onClose();
+            }}
+            className="w-full mt-3 flex items-center justify-center space-x-2 rtl:space-x-reverse px-3 py-2 rounded-lg bg-navy-800 hover:bg-rose-900/60 text-slate-300 hover:text-white border border-navy-700 text-xs font-semibold transition-colors cursor-pointer"
+          >
+            <LogOut className="w-3.5 h-3.5 text-rose-400" />
+            <span>{t('nav.logout')}</span>
+          </button>
         </div>
       </aside>
     </>

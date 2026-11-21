@@ -17,9 +17,10 @@ import { ReportsExport } from './pages/ReportsExport';
 import { Settings } from './pages/Settings';
 import { EvaluatorResults } from './pages/EvaluatorResults';
 import { RaciMatrix } from './components/RaciMatrix';
+import { Login } from './pages/Login';
 
 export const App: React.FC = () => {
-  const { role } = useAuth();
+  const { role, user, loading } = useAuth();
   const { dir } = useLanguage();
 
   const [currentTab, setCurrentTab] = useState<string>(() => {
@@ -43,6 +44,22 @@ export const App: React.FC = () => {
     setCurrentContextId(contextId);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-navy-950 flex items-center justify-center text-white" dir={dir}>
+        <div className="text-center space-y-3">
+          <div className="w-10 h-10 border-4 border-blue-500 border-t-transparent rounded-full animate-spin mx-auto"></div>
+          <div className="text-xs font-bold text-slate-300">Loading LOSI Jordan 2026...</div>
+        </div>
+      </div>
+    );
+  }
+
+  // If user is not authenticated, show the Login Screen
+  if (!user) {
+    return <Login />;
+  }
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-800 flex flex-col font-sans" dir={dir}>
