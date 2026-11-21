@@ -32,7 +32,7 @@ export const App: React.FC = () => {
 
   // When role changes or on restricted route access, enforce role scoping
   React.useEffect(() => {
-    const adminOnlyTabs = ['dashboard', 'municipalities', 'assessments', 'evaluators', 'assignments', 'reviews', 'reports', 'settings', 'results'];
+    const adminOnlyTabs = ['dashboard', 'municipalities', 'assessments', 'evaluators', 'assignments', 'reviews', 'reports', 'settings', 'results', 'analytics_2022'];
     if (role === 'evaluator' && adminOnlyTabs.includes(currentTab)) {
       setCurrentTab('my_assignments');
     } else if (role === 'admin' && (currentTab === 'my_assignments' || currentTab === 'my_results')) {
@@ -100,8 +100,8 @@ export const App: React.FC = () => {
             {/* Platform Permissions & Governance RACI Matrix (Accessible to Admin & Evaluator) */}
             {currentTab === 'raci_matrix' && <RaciMatrix />}
 
-            {/* 2022 Study Benchmark & Longitudinal Analytics (Accessible to Admin & Evaluator) */}
-            {currentTab === 'analytics_2022' && <Analytics2022 />}
+            {/* 2022 Study Benchmark & Longitudinal Analytics (Admin Only) */}
+            {role === 'admin' && currentTab === 'analytics_2022' && <Analytics2022 />}
 
             {/* Evaluator-Specific Scoped Views */}
             {currentTab === 'my_assignments' && (
