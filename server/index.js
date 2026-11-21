@@ -383,6 +383,41 @@ app.put('/api/municipalities/:id', (req, res) => {
   res.json({ success: true });
 });
 
+app.delete('/api/municipalities/:id', (req, res) => {
+  try {
+    const { id } = req.params;
+    const muni = db.prepare('SELECT * FROM municipalities WHERE id = ?').get(id);
+    if (!muni) {
+      return res.status(404).json({ error: 'Municipality not found' });
+    }
+
+    // 1. Delete review decisions audit
+    db.prepare('DELETE FROM review_decisions WHERE municipality_id = ?').run(id);
+
+    // 2. Delete final consolidated answers
+    db.prepare('DELETE FROM final_answers WHERE municipality_id = ?').run(id);
+
+    // 3. Delete assessment answers & assessments
+    db.prepare(`
+      DELETE FROM assessment_answers 
+      WHERE assessment_id IN (SELECT id FROM assessments WHERE municipality_id = ?)
+    `).run(id);
+    db.prepare('DELETE FROM assessments WHERE municipality_id = ?').run(id);
+
+    // 4. Delete assignments
+    db.prepare('DELETE FROM assignments WHERE municipality_id = ?').run(id);
+
+    // 5. Delete municipality record
+    db.prepare('DELETE FROM municipalities WHERE id = ?').run(id);
+
+    logAudit('municipalities', id, 'DELETE', null, 'Administrator', muni, null, req);
+    res.json({ success: true, message: `Municipality ${muni.name_en} deleted successfully` });
+  } catch (err) {
+    console.error('Error deleting municipality:', err);
+    res.status(500).json({ error: err.message || 'Failed to delete municipality' });
+  }
+});
+
 // ----------------------------------------------------
 // QUESTIONS MANAGEMENT
 // ----------------------------------------------------

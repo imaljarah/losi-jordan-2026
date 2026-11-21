@@ -13,6 +13,8 @@ import {
   CheckCircle2,
   Clock,
   AlertCircle,
+  AlertTriangle,
+  Trash2,
   X
 } from 'lucide-react';
 
@@ -31,6 +33,9 @@ export const Municipalities: React.FC<MunicipalitiesProps> = ({ onNavigate }) =>
   const [showAddModal, setShowAddModal] = useState(false);
   const [editingMunicipality, setEditingMunicipality] = useState<Municipality | null>(null);
   const [assigningMunicipality, setAssigningMunicipality] = useState<Municipality | null>(null);
+  const [municipalityToDelete, setMunicipalityToDelete] = useState<Municipality | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [evaluatorsList, setEvaluatorsList] = useState<any[]>([]);
   const [selectedEvaluators, setSelectedEvaluators] = useState<string[]>([]);
 
@@ -161,6 +166,34 @@ export const Municipalities: React.FC<MunicipalitiesProps> = ({ onNavigate }) =>
       }
     } catch (err) {
       console.error(err);
+    }
+  };
+
+  const showToast = (msg: string) => {
+    setToastMessage(msg);
+    setTimeout(() => setToastMessage(null), 4000);
+  };
+
+  const handleDeleteMunicipality = async () => {
+    if (!municipalityToDelete) return;
+    setIsDeleting(true);
+    try {
+      const res = await fetch(`/api/municipalities/${municipalityToDelete.id}`, {
+        method: 'DELETE'
+      });
+      if (res.ok) {
+        showToast(`Municipality ${municipalityToDelete.name_en} deleted successfully`);
+        setMunicipalityToDelete(null);
+        await fetchMunicipalities();
+      } else {
+        const err = await res.json();
+        alert(err.error || 'Failed to delete municipality');
+      }
+    } catch (err: any) {
+      console.error(err);
+      alert(err.message || 'Network error while deleting municipality');
+    } finally {
+      setIsDeleting(false);
     }
   };
 
@@ -339,27 +372,34 @@ export const Municipalities: React.FC<MunicipalitiesProps> = ({ onNavigate }) =>
                     <td className="px-3 py-4 font-mono font-bold text-navy-900 text-xs">
                       {m.latest_score !== null ? `${m.latest_score}%` : '—'}
                     </td>
-                    <td className="px-4 py-4 text-right rtl:text-left space-x-2 rtl:space-x-reverse">
+                    <td className="px-4 py-4 text-right rtl:text-left space-x-1 rtl:space-x-reverse">
                       <button
                         onClick={() => handleOpenAssign(m)}
-                        className="text-slate-600 hover:text-blue-600 p-1.5 rounded hover:bg-slate-100"
+                        className="text-slate-600 hover:text-blue-600 p-1.5 rounded hover:bg-slate-100 cursor-pointer"
                         title="Assign Evaluators"
                       >
                         <UserPlus className="w-4 h-4 inline" />
                       </button>
                       <button
                         onClick={() => handleOpenEdit(m)}
-                        className="text-slate-600 hover:text-navy-900 p-1.5 rounded hover:bg-slate-100"
+                        className="text-slate-600 hover:text-navy-900 p-1.5 rounded hover:bg-slate-100 cursor-pointer"
                         title="Edit Details"
                       >
                         <Edit className="w-4 h-4 inline" />
                       </button>
                       <button
                         onClick={() => onNavigate('report', m.id)}
-                        className="text-blue-600 hover:text-blue-800 p-1.5 rounded hover:bg-blue-50"
+                        className="text-blue-600 hover:text-blue-800 p-1.5 rounded hover:bg-blue-50 cursor-pointer"
                         title="View Full Report"
                       >
                         <FileText className="w-4 h-4 inline" />
+                      </button>
+                      <button
+                        onClick={() => setMunicipalityToDelete(m)}
+                        className="text-slate-400 hover:text-rose-600 p-1.5 rounded hover:bg-rose-50 transition-colors cursor-pointer"
+                        title="Delete Municipality"
+                      >
+                        <Trash2 className="w-4 h-4 inline" />
                       </button>
                     </td>
                   </tr>
@@ -539,20 +579,35 @@ export const Municipalities: React.FC<MunicipalitiesProps> = ({ onNavigate }) =>
                 </div>
               </div>
 
-              <div className="flex justify-end space-x-2 rtl:space-x-reverse pt-4 border-t border-slate-100">
+              <div className="flex items-center justify-between pt-4 border-t border-slate-100">
                 <button
                   type="button"
-                  onClick={() => setEditingMunicipality(null)}
-                  className="px-4 py-2 border border-slate-300 rounded-lg font-bold text-slate-600 hover:bg-slate-50"
+                  onClick={() => {
+                    const toDelete = editingMunicipality;
+                    setEditingMunicipality(null);
+                    setMunicipalityToDelete(toDelete);
+                  }}
+                  className="px-3 py-1.5 text-xs text-rose-600 hover:bg-rose-50 border border-rose-200 rounded-lg font-bold inline-flex items-center space-x-1 rtl:space-x-reverse cursor-pointer"
                 >
-                  Cancel
+                  <Trash2 className="w-3.5 h-3.5" />
+                  <span>Delete Municipality</span>
                 </button>
-                <button
-                  type="submit"
-                  className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-lg shadow-sm"
-                >
-                  Save Changes
-                </button>
+
+                <div className="flex items-center space-x-2 rtl:space-x-reverse">
+                  <button
+                    type="button"
+                    onClick={() => setEditingMunicipality(null)}
+                    className="px-4 py-2 border border-slate-300 rounded-lg font-bold text-slate-600 hover:bg-slate-50 cursor-pointer"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-lg shadow-sm cursor-pointer"
+                  >
+                    Save Changes
+                  </button>
+                </div>
               </div>
             </form>
           </div>
@@ -641,6 +696,86 @@ export const Municipalities: React.FC<MunicipalitiesProps> = ({ onNavigate }) =>
               </div>
             </div>
           </div>
+        </div>
+      )}
+
+      {/* Delete Municipality Confirmation Modal */}
+      {municipalityToDelete && (
+        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white rounded-xl shadow-2xl max-w-md w-full p-6 relative border border-slate-200 animate-fadeIn">
+            <button
+              onClick={() => setMunicipalityToDelete(null)}
+              className="absolute top-4 right-4 text-slate-400 hover:text-slate-600"
+            >
+              <X className="w-5 h-5" />
+            </button>
+
+            <div className="flex items-center space-x-3 rtl:space-x-reverse mb-4">
+              <div className="w-10 h-10 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center flex-shrink-0">
+                <Trash2 className="w-5 h-5" />
+              </div>
+              <div>
+                <h3 className="text-base font-bold text-navy-900">
+                  Delete Municipality
+                </h3>
+                <p className="text-xs text-slate-500">
+                  Permanent removal from LOSI 2026 Assessment
+                </p>
+              </div>
+            </div>
+
+            <div className="p-3 bg-rose-50 border border-rose-100 rounded-lg text-xs text-rose-800 space-y-1.5 mb-4">
+              <div className="font-bold text-sm">
+                Are you sure you want to delete {municipalityToDelete.name_en}?
+              </div>
+              <div className="text-xs font-arabic text-rose-900">
+                {municipalityToDelete.name_ar}
+              </div>
+              <p className="text-[11px] leading-relaxed text-rose-700">
+                This will permanently delete this municipality profile, along with all associated evaluator assignments, assessments, and review records.
+              </p>
+              <div className="text-[11px] font-mono bg-white/70 px-2 py-1 rounded border border-rose-200 text-rose-900 truncate">
+                {municipalityToDelete.website_url}
+              </div>
+            </div>
+
+            <div className="flex items-center justify-end space-x-2 rtl:space-x-reverse pt-2">
+              <button
+                type="button"
+                disabled={isDeleting}
+                onClick={() => setMunicipalityToDelete(null)}
+                className="px-4 py-2 border border-slate-300 rounded-lg text-xs font-bold text-slate-600 hover:bg-slate-50 cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={isDeleting}
+                onClick={handleDeleteMunicipality}
+                className="inline-flex items-center px-4 py-2 bg-rose-600 hover:bg-rose-700 disabled:bg-rose-400 text-white text-xs font-bold rounded-lg shadow-sm space-x-1.5 rtl:space-x-reverse transition-all cursor-pointer"
+              >
+                {isDeleting ? (
+                  <>
+                    <div className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+                    <span>Deleting...</span>
+                  </>
+                ) : (
+                  <>
+                    <Trash2 className="w-3.5 h-3.5" />
+                    <span>Yes, Delete Municipality</span>
+                  </>
+                )}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Toast Notification */}
+      {toastMessage && (
+        <div className="fixed bottom-4 right-4 z-50 bg-navy-900 text-white px-4 py-3 rounded-lg shadow-xl text-xs font-semibold flex items-center space-x-2 rtl:space-x-reverse border border-blue-500">
+          <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+          <span>{toastMessage}</span>
         </div>
       )}
 
