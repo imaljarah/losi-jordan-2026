@@ -42,6 +42,7 @@ export const Reviews: React.FC<ReviewsProps> = ({ initialMunicipalityId, onNavig
   const [overrideQuestion, setOverrideQuestion] = useState<any | null>(null);
   const [overrideChoice, setOverrideChoice] = useState<'yes' | 'no'>('yes');
   const [overrideExplanation, setOverrideExplanation] = useState('');
+  const [overrideEvidenceUrl, setOverrideEvidenceUrl] = useState('');
 
   const fetchMunicipalities = async () => {
     try {
@@ -107,11 +108,17 @@ export const Reviews: React.FC<ReviewsProps> = ({ initialMunicipalityId, onNavig
     setOverrideQuestion(row);
     setOverrideChoice(row.finalAnswer?.approved_choice || (row.evalResponses[0]?.choice || 'yes'));
     setOverrideExplanation(row.finalAnswer?.explanation || '');
+    const foundUrl = row.finalAnswer?.evidence_url || row.evalResponses?.find((r: any) => r.evidenceUrl)?.evidenceUrl || '';
+    setOverrideEvidenceUrl(foundUrl);
   };
 
   const handleSaveOverride = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!overrideQuestion) return;
+    if (overrideChoice === 'yes' && !overrideEvidenceUrl.trim()) {
+      alert('2026 Reference / Evidence URL is required when approving an indicator as Yes (1).');
+      return;
+    }
     try {
       const res = await fetch('/api/reviews/approve-question', {
         method: 'POST',
@@ -120,6 +127,7 @@ export const Reviews: React.FC<ReviewsProps> = ({ initialMunicipalityId, onNavig
           municipality_id: selectedMunicipalityId,
           question_id: overrideQuestion.questionId,
           approved_choice: overrideChoice,
+          evidence_url: overrideEvidenceUrl.trim(),
           explanation: overrideExplanation,
           admin_id: user?.id
         })
@@ -529,6 +537,24 @@ export const Reviews: React.FC<ReviewsProps> = ({ initialMunicipalityId, onNavig
                     />
                   </label>
                 </div>
+              </div>
+
+              <div>
+                <label className="block font-bold text-slate-700 mb-1">
+                  2026 Reference / Evidence URL {overrideChoice === 'yes' && <span className="text-rose-500 font-bold">* (Required / إلزامي)</span>}
+                </label>
+                <input
+                  type="url"
+                  required={overrideChoice === 'yes'}
+                  placeholder="e.g. http://www.salt.gov.jo/services/permits"
+                  value={overrideEvidenceUrl}
+                  onChange={(e) => setOverrideEvidenceUrl(e.target.value)}
+                  className={`w-full px-3 py-2 border rounded-lg text-xs font-mono focus:ring-2 focus:outline-none ${
+                    overrideChoice === 'yes' && !overrideEvidenceUrl.trim()
+                      ? 'border-rose-400 focus:ring-rose-500'
+                      : 'border-slate-300 focus:ring-blue-500'
+                  }`}
+                />
               </div>
 
               <div>

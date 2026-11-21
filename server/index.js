@@ -932,6 +932,7 @@ app.post('/api/evaluator/assessments/:assessmentId/answers', (req, res) => {
   }
 
   const score = answer_choice === 'yes' ? 1 : (answer_choice === 'no' ? 0 : null);
+  const cleanUrl = typeof evidence_url === 'string' ? evidence_url.trim() : '';
 
   // Upsert answer
   const existingAns = db.prepare('SELECT id FROM assessment_answers WHERE assessment_id = ? AND question_id = ?')
@@ -942,12 +943,12 @@ app.post('/api/evaluator/assessments/:assessmentId/answers', (req, res) => {
       UPDATE assessment_answers
       SET score = ?, answer_choice = ?, evidence_url = ?, comments = ?, updated_at = datetime('now')
       WHERE id = ?
-    `).run(score, answer_choice, evidence_url || '', comments || '', existingAns.id);
+    `).run(score, answer_choice, cleanUrl, comments || '', existingAns.id);
   } else {
     db.prepare(`
       INSERT INTO assessment_answers (id, assessment_id, question_id, score, answer_choice, evidence_url, comments)
       VALUES (?, ?, ?, ?, ?, ?, ?)
-    `).run(generateUUID(), assessment.id, question_id, score, answer_choice, evidence_url || '', comments || '');
+    `).run(generateUUID(), assessment.id, question_id, score, answer_choice, cleanUrl, comments || '');
   }
 
   // Recalculate stats
@@ -983,6 +984,16 @@ app.post('/api/evaluator/assessments/:assessmentId/submit', (req, res) => {
   if (stats.totalUnanswered > 0) {
     return res.status(400).json({
       error: `Cannot submit assessment: ${stats.totalUnanswered} question(s) are still unanswered. Every indicator must have an explicit Yes or No response before final submission.`,
+      stats
+    });
+  }
+
+  // Validate: all positive (Yes) answers must have a 2026 Reference / Evidence URL
+  const missingEvidenceAnswers = answers.filter(a => a.answer_choice === 'yes' && (!a.evidence_url || !a.evidence_url.trim()));
+  if (missingEvidenceAnswers.length > 0) {
+    return res.status(400).json({
+      error: `Cannot submit assessment: ${missingEvidenceAnswers.length} indicator(s) marked "Yes" are missing the mandatory 2026 Reference / Evidence URL. All positive evaluations must include verification URLs.`,
+      missingEvidenceCount: missingEvidenceAnswers.length,
       stats
     });
   }
@@ -1105,13 +1116,14 @@ app.get('/api/reviews/municipality/:municipalityId', (req, res) => {
 });
 
 app.post('/api/reviews/approve-question', (req, res) => {
-  const { municipality_id, question_id, approved_choice, explanation, admin_id } = req.body;
+  const { municipality_id, question_id, approved_choice, explanation, admin_id, evidence_url } = req.body;
   if (!municipality_id || !question_id || !approved_choice) {
     return res.status(400).json({ error: 'Municipality, question, and approved choice are required' });
   }
 
   const cycle = db.prepare("SELECT id FROM assessment_cycles WHERE code = 'LOSI-JO-2026'").get();
   const score = approved_choice === 'yes' ? 1 : 0;
+  const cleanUrl = typeof evidence_url === 'string' ? evidence_url.trim() : '';
 
   const existing = db.prepare('SELECT id FROM final_answers WHERE cycle_id = ? AND municipality_id = ? AND question_id = ?')
     .get(cycle.id, municipality_id, question_id);
@@ -1119,17 +1131,17 @@ app.post('/api/reviews/approve-question', (req, res) => {
   if (existing) {
     db.prepare(`
       UPDATE final_answers
-      SET approved_score = ?, approved_choice = ?, explanation = ?, approved_by = ?, updated_at = datetime('now')
+      SET approved_score = ?, approved_choice = ?, evidence_url = ?, explanation = ?, approved_by = ?, updated_at = datetime('now')
       WHERE id = ?
-    `).run(score, approved_choice, explanation || '', admin_id || null, existing.id);
+    `).run(score, approved_choice, cleanUrl, explanation || '', admin_id || null, existing.id);
   } else {
     db.prepare(`
-      INSERT INTO final_answers (id, cycle_id, municipality_id, question_id, approved_score, approved_choice, explanation, approved_by)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-    `).run(generateUUID(), cycle.id, municipality_id, question_id, score, approved_choice, explanation || '', admin_id || null);
+      INSERT INTO final_answers (id, cycle_id, municipality_id, question_id, approved_score, approved_choice, evidence_url, explanation, approved_by)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `).run(generateUUID(), cycle.id, municipality_id, question_id, score, approved_choice, cleanUrl, explanation || '', admin_id || null);
   }
 
-  logAudit('final_answers', municipality_id, 'APPROVE_QUESTION', admin_id || null, 'Administrator', null, { question_id, approved_choice, explanation }, req);
+  logAudit('final_answers', municipality_id, 'APPROVE_QUESTION', admin_id || null, 'Administrator', null, { question_id, approved_choice, evidence_url: cleanUrl, explanation }, req);
   res.json({ success: true });
 });
 

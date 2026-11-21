@@ -174,8 +174,17 @@ export const AssessmentForm: React.FC<AssessmentFormProps> = ({ assessmentId, on
   const handleOpenSubmit = () => {
     // Check if unanswered remain
     const unansweredList = questions.filter(q => !answers[q.id] || answers[q.id].answer_choice === null);
-    if (unansweredList.length > 0) {
+    const missingEvidenceList = questions.filter(q => {
+      const ans = answers[q.id];
+      return ans?.answer_choice === 'yes' && (!ans.evidence_url || ans.evidence_url.trim() === '');
+    });
+
+    if (unansweredList.length > 0 && missingEvidenceList.length > 0) {
+      setSubmitError(`Cannot submit: There are ${unansweredList.length} unassessed indicator(s) and ${missingEvidenceList.length} indicator(s) scored "Yes" missing the mandatory 2026 Reference / Evidence URL.`);
+    } else if (unansweredList.length > 0) {
       setSubmitError(`Cannot submit: There are still ${unansweredList.length} unassessed indicator(s). Every indicator must have an explicit Yes or No response.`);
+    } else if (missingEvidenceList.length > 0) {
+      setSubmitError(`Cannot submit: ${missingEvidenceList.length} indicator(s) scored "Yes" are missing the mandatory 2026 Reference / Evidence URL. Every positive score must include an official evidence URL.`);
     } else {
       setSubmitError(null);
     }
@@ -243,18 +252,22 @@ export const AssessmentForm: React.FC<AssessmentFormProps> = ({ assessmentId, on
   let answeredCount = 0;
   let yesCount = 0;
   let noCount = 0;
+  let missingEvidenceCount = 0;
   for (const q of questions) {
     const a = answers[q.id];
     if (a?.answer_choice === 'yes') {
       answeredCount++;
       yesCount++;
+      if (!a.evidence_url || a.evidence_url.trim() === '') {
+        missingEvidenceCount++;
+      }
     } else if (a?.answer_choice === 'no') {
       answeredCount++;
       noCount++;
     }
   }
   const unansweredCount = questions.length - answeredCount;
-  const compPercentage = Math.round((answeredCount / questions.length) * 100);
+  const compPercentage = questions.length > 0 ? Math.round((answeredCount / questions.length) * 100) : 0;
 
   return (
     <div className="space-y-4">
@@ -350,7 +363,7 @@ export const AssessmentForm: React.FC<AssessmentFormProps> = ({ assessmentId, on
           <div className="flex-1 max-w-xl">
             <div className="flex items-center justify-between text-xs font-semibold mb-1">
               <span className="text-slate-600">Completion Progress:</span>
-              <span className="text-navy-900 font-mono font-bold">{answeredCount} of 100 Answered ({compPercentage}%)</span>
+              <span className="text-navy-900 font-mono font-bold">{answeredCount} of {questions.length} Answered ({compPercentage}%)</span>
             </div>
             <div className="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
               <div 
@@ -370,6 +383,17 @@ export const AssessmentForm: React.FC<AssessmentFormProps> = ({ assessmentId, on
             <span className="px-2 py-1 rounded bg-amber-50 text-amber-800 font-bold border border-amber-200">
               {unansweredCount} Unanswered
             </span>
+            {missingEvidenceCount > 0 && (
+              <button
+                type="button"
+                onClick={() => { setStatusFilter('missing_evidence'); setCurrentIndex(0); }}
+                className="px-2 py-1 rounded bg-rose-50 text-rose-700 font-bold border border-rose-300 hover:bg-rose-100 flex items-center space-x-1 rtl:space-x-reverse"
+                title="Filter to indicators missing required URL"
+              >
+                <AlertTriangle className="w-3 h-3 text-rose-600" />
+                <span>{missingEvidenceCount} Missing URL</span>
+              </button>
+            )}
             <button
               onClick={() => setShowJumpDrawer(!showJumpDrawer)}
               className="px-2.5 py-1 rounded bg-navy-900 text-white font-bold hover:bg-navy-800"
@@ -393,7 +417,7 @@ export const AssessmentForm: React.FC<AssessmentFormProps> = ({ assessmentId, on
                 : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
             }`}
           >
-            All Categories (100)
+            All Categories ({questions.length})
           </button>
           {categories.map(c => (
             <button
@@ -431,11 +455,22 @@ export const AssessmentForm: React.FC<AssessmentFormProps> = ({ assessmentId, on
           </button>
           <button
             onClick={() => { setStatusFilter('missing_evidence'); setCurrentIndex(0); }}
-            className={`px-2 py-1 rounded text-xs font-semibold ${
-              statusFilter === 'missing_evidence' ? 'bg-rose-100 text-rose-800 font-bold' : 'text-slate-500 hover:bg-slate-100'
+            className={`px-2.5 py-1 rounded text-xs font-semibold flex items-center space-x-1 rtl:space-x-reverse transition-colors ${
+              statusFilter === 'missing_evidence'
+                ? 'bg-rose-600 text-white font-bold shadow-sm'
+                : missingEvidenceCount > 0
+                ? 'bg-rose-50 text-rose-700 border border-rose-300 font-bold hover:bg-rose-100'
+                : 'text-slate-500 hover:bg-slate-100'
             }`}
           >
-            Missing URL
+            <span>Missing URL</span>
+            {missingEvidenceCount > 0 && (
+              <span className={`px-1.5 py-0.2 rounded-full text-[10px] font-extrabold ${
+                statusFilter === 'missing_evidence' ? 'bg-white text-rose-700' : 'bg-rose-600 text-white'
+              }`}>
+                {missingEvidenceCount}
+              </span>
+            )}
           </button>
         </div>
 
@@ -562,22 +597,72 @@ export const AssessmentForm: React.FC<AssessmentFormProps> = ({ assessmentId, on
               <label className="text-xs font-bold text-slate-800 flex items-center space-x-1.5 rtl:space-x-reverse">
                 <LinkIcon className="w-3.5 h-3.5 text-blue-600" />
                 <span>2026 Reference / Evidence URL</span>
+                <span className="text-rose-600 font-bold ml-1.5 rtl:mr-1.5">* (Required / إلزامي)</span>
               </label>
-              {currentAnswer?.answer_choice === 'yes' && (!currentAnswer?.evidence_url || currentAnswer.evidence_url.trim() === '') && (
-                <span className="text-[11px] font-bold text-amber-600 flex items-center">
-                  <AlertTriangle className="w-3.5 h-3.5 mr-1 rtl:ml-1 rtl:mr-0 inline" />
-                  URL recommended for verification
+
+              {currentAnswer?.answer_choice === 'yes' && (!currentAnswer?.evidence_url || currentAnswer.evidence_url.trim() === '') ? (
+                <span className="text-[11px] font-bold text-rose-600 flex items-center bg-rose-50 px-2.5 py-0.5 rounded border border-rose-200 animate-pulse">
+                  <AlertTriangle className="w-3.5 h-3.5 mr-1 rtl:ml-1 rtl:mr-0 inline text-rose-600" />
+                  Required for Yes (1)
+                </span>
+              ) : currentAnswer?.evidence_url && currentAnswer.evidence_url.trim() !== '' ? (
+                <span className="text-[11px] font-bold text-emerald-700 flex items-center bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
+                  <Check className="w-3.5 h-3.5 mr-1 rtl:ml-1 rtl:mr-0 text-emerald-600" />
+                  Evidence Attached
+                </span>
+              ) : (
+                <span className="text-[11px] text-slate-400">
+                  Official municipal portal or service webpage URL
                 </span>
               )}
             </div>
-            <input
-              type="url"
-              disabled={isLocked}
-              placeholder="e.g. http://www.salt.gov.jo/services/permits"
-              value={currentAnswer?.evidence_url || ''}
-              onChange={(e) => saveAnswer(currentQuestion.id, currentAnswer?.answer_choice || null, e.target.value)}
-              className="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs font-mono focus:ring-2 focus:ring-blue-500 focus:outline-none disabled:bg-slate-100 disabled:text-slate-500"
-            />
+
+            <div className="relative">
+              <input
+                type="url"
+                required={currentAnswer?.answer_choice === 'yes'}
+                disabled={isLocked}
+                placeholder="e.g. http://www.salt.gov.jo/services/permits"
+                value={currentAnswer?.evidence_url || ''}
+                onChange={(e) => saveAnswer(currentQuestion.id, currentAnswer?.answer_choice || null, e.target.value)}
+                className={`w-full px-3 py-2 border rounded-lg text-xs font-mono focus:ring-2 focus:outline-none disabled:bg-slate-100 disabled:text-slate-500 transition-colors ${
+                  currentAnswer?.answer_choice === 'yes' && (!currentAnswer?.evidence_url || currentAnswer.evidence_url.trim() === '')
+                    ? 'border-rose-400 bg-rose-50/20 focus:ring-rose-500 focus:border-rose-500'
+                    : 'border-slate-300 focus:ring-blue-500'
+                } ${assessment.website_url && !isLocked && (!currentAnswer?.evidence_url || currentAnswer.evidence_url.trim() === '') ? 'pr-32 rtl:pl-32 rtl:pr-3' : (currentAnswer?.evidence_url && currentAnswer.evidence_url.trim() !== '' ? 'pr-24 rtl:pl-24 rtl:pr-3' : '')}`}
+              />
+
+              {assessment.website_url && !isLocked && (!currentAnswer?.evidence_url || currentAnswer.evidence_url.trim() === '') && (
+                <button
+                  type="button"
+                  onClick={() => saveAnswer(currentQuestion.id, currentAnswer?.answer_choice || null, assessment.website_url)}
+                  className="absolute right-2 rtl:left-2 rtl:right-auto top-1/2 -translate-y-1/2 text-[10px] bg-slate-100 hover:bg-blue-50 hover:text-blue-700 hover:border-blue-300 text-slate-600 px-2 py-0.5 rounded border border-slate-200 font-bold transition-colors"
+                  title="Autofill with municipal website URL"
+                >
+                  + Use Portal URL
+                </button>
+              )}
+
+              {currentAnswer?.evidence_url && currentAnswer.evidence_url.trim() !== '' && (
+                <a
+                  href={currentAnswer.evidence_url.startsWith('http') ? currentAnswer.evidence_url : `https://${currentAnswer.evidence_url}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="absolute right-2 rtl:left-2 rtl:right-auto top-1/2 -translate-y-1/2 text-[10px] bg-blue-50 hover:bg-blue-100 text-blue-700 px-2 py-0.5 rounded border border-blue-200 font-bold flex items-center space-x-1 rtl:space-x-reverse"
+                  title="Open and test link in new tab"
+                >
+                  <span>Test Link</span>
+                  <ExternalLink className="w-2.5 h-2.5" />
+                </a>
+              )}
+            </div>
+
+            {currentAnswer?.answer_choice === 'yes' && (!currentAnswer?.evidence_url || currentAnswer.evidence_url.trim() === '') && (
+              <p className="text-[11px] text-rose-600 font-semibold flex items-center">
+                <AlertCircle className="w-3 h-3 mr-1 rtl:ml-1 rtl:mr-0 inline flex-shrink-0" />
+                2026 Reference / Evidence URL is required. Please provide the exact municipal webpage or service link.
+              </p>
+            )}
           </div>
 
           {/* Assessor Comments / Notes */}
@@ -640,7 +725,7 @@ export const AssessmentForm: React.FC<AssessmentFormProps> = ({ assessmentId, on
           <div className="bg-white w-full max-w-md h-full shadow-2xl flex flex-col p-6 overflow-y-auto">
             <div className="flex items-center justify-between pb-4 border-b border-slate-100">
               <h3 className="font-extrabold text-navy-900 text-base">
-                Jump to Indicator (100 Total)
+                Jump to Indicator ({questions.length} Total)
               </h3>
               <button
                 onClick={() => setShowJumpDrawer(false)}
@@ -655,6 +740,7 @@ export const AssessmentForm: React.FC<AssessmentFormProps> = ({ assessmentId, on
                 const ans = answers[q.id];
                 const isYes = ans?.answer_choice === 'yes';
                 const isNo = ans?.answer_choice === 'no';
+                const isMissingUrl = isYes && (!ans?.evidence_url || ans.evidence_url.trim() === '');
                 const isCurrent = currentQuestion?.id === q.id;
 
                 return (
@@ -672,9 +758,11 @@ export const AssessmentForm: React.FC<AssessmentFormProps> = ({ assessmentId, on
                       }
                       setShowJumpDrawer(false);
                     }}
-                    className={`py-2 px-1 text-center rounded font-mono text-[11px] font-bold border transition-colors ${
+                    className={`py-2 px-1 text-center rounded font-mono text-[11px] font-bold border transition-colors relative ${
                       isCurrent
                         ? 'ring-2 ring-blue-600 border-blue-600'
+                        : isMissingUrl
+                        ? 'bg-rose-50 text-rose-800 border-rose-400 ring-1 ring-rose-300'
                         : isYes
                         ? 'bg-emerald-100 text-emerald-900 border-emerald-300'
                         : isNo
@@ -683,6 +771,9 @@ export const AssessmentForm: React.FC<AssessmentFormProps> = ({ assessmentId, on
                     }`}
                   >
                     {q.indicator_code}
+                    {isMissingUrl && (
+                      <span className="absolute -top-1 -right-1 w-2.5 h-2.5 bg-rose-600 rounded-full border border-white" title="Missing required 2026 Reference URL" />
+                    )}
                   </button>
                 );
               })}
@@ -720,7 +811,7 @@ export const AssessmentForm: React.FC<AssessmentFormProps> = ({ assessmentId, on
             <div className="space-y-3 text-xs bg-slate-50 p-4 rounded-xl border border-slate-200">
               <div className="flex justify-between">
                 <span className="font-semibold text-slate-600">Total Indicators Evaluated:</span>
-                <span className="font-mono font-bold text-navy-900">{answeredCount} / 100</span>
+                <span className="font-mono font-bold text-navy-900">{answeredCount} / {questions.length}</span>
               </div>
               <div className="flex justify-between">
                 <span className="font-semibold text-slate-600">Positive Answers (Yes):</span>
@@ -733,14 +824,39 @@ export const AssessmentForm: React.FC<AssessmentFormProps> = ({ assessmentId, on
               <div className="flex justify-between">
                 <span className="font-semibold text-slate-600">Unanswered Indicators:</span>
                 <span className={`font-mono font-bold ${unansweredCount > 0 ? 'text-rose-600' : 'text-emerald-600'}`}>
-                  {unansweredCount}
+                  {unansweredCount} {unansweredCount > 0 ? '(Must be 0)' : '✓ None'}
+                </span>
+              </div>
+              <div className="flex justify-between pt-1 border-t border-slate-200/60">
+                <span className="font-semibold text-slate-600">Missing 2026 Reference / Evidence URLs:</span>
+                <span className={`font-mono font-bold ${missingEvidenceCount > 0 ? 'text-rose-600' : 'text-emerald-600'}`}>
+                  {missingEvidenceCount} {missingEvidenceCount > 0 ? '(Must be 0 to submit)' : '✓ All Provided'}
                 </span>
               </div>
               <div className="pt-2 border-t border-slate-200 flex justify-between text-sm font-extrabold text-navy-900">
                 <span>Final Provisional Score:</span>
-                <span className="font-mono">{yesCount} / 100 ({compPercentage}%)</span>
+                <span className="font-mono">{yesCount} / {questions.length} ({compPercentage}%)</span>
               </div>
             </div>
+
+            {missingEvidenceCount > 0 && (
+              <div className="mt-3 p-3 bg-rose-50 rounded-lg border border-rose-200 text-xs flex items-center justify-between">
+                <div className="text-rose-800 font-medium">
+                  <strong>Action Required:</strong> {missingEvidenceCount} indicator(s) marked Yes require a 2026 Reference URL before this assessment can be submitted.
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowSubmitModal(false);
+                    setStatusFilter('missing_evidence');
+                    setCurrentIndex(0);
+                  }}
+                  className="px-3 py-1.5 bg-rose-600 hover:bg-rose-700 text-white rounded font-bold text-xs whitespace-nowrap ml-2 rtl:mr-2 rtl:ml-0 shadow-sm"
+                >
+                  Review Missing ({missingEvidenceCount})
+                </button>
+              </div>
+            )}
 
             <p className="text-[11px] text-slate-500 mt-4 leading-relaxed">
               <strong>Notice:</strong> Once submitted, this evaluation will be locked and routed to the lead administrator for review, consensus verification, and consolidation into the official national LOSI ranking.
@@ -756,7 +872,7 @@ export const AssessmentForm: React.FC<AssessmentFormProps> = ({ assessmentId, on
               </button>
               <button
                 type="button"
-                disabled={unansweredCount > 0 || isSubmitting}
+                disabled={unansweredCount > 0 || missingEvidenceCount > 0 || isSubmitting}
                 onClick={handleFinalSubmit}
                 className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-40 disabled:cursor-not-allowed text-white font-bold rounded-lg shadow-sm text-xs flex items-center space-x-1.5 rtl:space-x-reverse"
               >

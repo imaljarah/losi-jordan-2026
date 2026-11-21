@@ -80,7 +80,7 @@ const translations: Record<Language, Record<string, string>> = {
     'action.yes': 'Yes (1)',
     'action.no': 'No (0)',
     'action.unanswered': 'Not Yet Assessed',
-    'action.evidence_url': 'Evidence URL (Reference)',
+    'action.evidence_url': '2026 Reference / Evidence URL * (Required)',
     'action.comments': 'Evaluator Comments & Notes',
     'action.scoring_guide': 'Detailed Scoring Guide',
     'action.next': 'Next Question',
@@ -91,7 +91,7 @@ const translations: Record<Language, Record<string, string>> = {
     'form.progress': 'Evaluation Progress',
     'form.unanswered_warning': 'Please provide an answer for all indicators before final submission.',
     'form.submit_confirm': 'Are you sure you want to submit? Once submitted, the assessment becomes locked for administrator review.',
-    'form.missing_evidence_warning': 'Indicator marked as Yes: It is strongly recommended to provide an official Evidence URL.',
+    'form.missing_evidence_warning': 'Mandatory: 2026 Reference / Evidence URL is strictly required for indicators scored Yes (1).',
 
     // Authentication & Login
     'auth.login_title': 'Sign In to LOSI Jordan 2026',
@@ -178,7 +178,7 @@ const translations: Record<Language, Record<string, string>> = {
     'action.yes': 'نعم (1)',
     'action.no': 'لا (0)',
     'action.unanswered': 'لم يقيّم بعد',
-    'action.evidence_url': 'رابط الدليل / المرجع الرقمي',
+    'action.evidence_url': 'رابط الدليل / المرجع لعام 2026 * (إلزامي)',
     'action.comments': 'ملاحظات وتوضيحات المقيّم',
     'action.scoring_guide': 'دليل وتعليمات التقييم التفصيلية',
     'action.next': 'السؤال التالي',
@@ -189,7 +189,7 @@ const translations: Record<Language, Record<string, string>> = {
     'form.progress': 'مستوى إنجاز التقييم',
     'form.unanswered_warning': 'يرجى الإجابة على جميع المعايير الـ 100 قبل تقديم التقييم النهائي.',
     'form.submit_confirm': 'هل أنت متأكد من تقديم التقييم النهائي؟ بمجرد الإرسال، سيتم قفل التقييم ونقله للمراجعة الإدارية.',
-    'form.missing_evidence_warning': 'عند اختيار نعم، يوصى بشدة بإرفاق رابط الدليل أو المرجع الرسمي.',
+    'form.missing_evidence_warning': 'إلزامي: رابط الدليل / المرجع لعام 2026 مطلوب ومفروض لجميع المؤشرات المحتسبة بنعم (1).',
 
     // Authentication & Login
     'auth.login_title': 'تسجيل الدخول — مؤشر الخدمات الإلكترونية المحلية 2026',
