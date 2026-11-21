@@ -491,6 +491,37 @@ app.post('/api/questions', requireAdmin, (req, res) => {
   res.json({ success: true, id });
 });
 
+app.delete('/api/questions/:id', requireAdmin, (req, res) => {
+  try {
+    const { id } = req.params;
+    const question = db.prepare('SELECT * FROM questions WHERE id = ?').get(id);
+    if (!question) {
+      return res.status(404).json({ error: 'Question / indicator not found' });
+    }
+
+    // 1. Delete review decisions audit for this question
+    db.prepare('DELETE FROM review_decisions WHERE question_id = ?').run(id);
+
+    // 2. Delete final answers for this question
+    db.prepare('DELETE FROM final_answers WHERE question_id = ?').run(id);
+
+    // 3. Delete assessment answers for this question
+    db.prepare('DELETE FROM assessment_answers WHERE question_id = ?').run(id);
+
+    // 4. Delete version snapshot linkage for this question
+    db.prepare('DELETE FROM questionnaire_version_questions WHERE question_id = ?').run(id);
+
+    // 5. Delete question definition
+    db.prepare('DELETE FROM questions WHERE id = ?').run(id);
+
+    logAudit('questions', id, 'DELETE', null, 'Administrator', question, null, req);
+    res.json({ success: true, message: `Indicator ${question.indicator_code} deleted successfully` });
+  } catch (err) {
+    console.error('Error deleting question:', err);
+    res.status(500).json({ error: err.message || 'Failed to delete indicator' });
+  }
+});
+
 // ----------------------------------------------------
 // EVALUATORS MANAGEMENT
 // ----------------------------------------------------
