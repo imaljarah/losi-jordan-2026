@@ -88,6 +88,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const quickSwitch = async (target: 'admin' | string) => {
+    // Security Guard: Only administrator can simulate or switch roles
+    if (user?.role !== 'admin') {
+      console.warn('Access denied: Evaluators cannot switch accounts or toggle between users.');
+      return;
+    }
     if (target === 'admin') {
       await login('admin@losijordan.gov.jo', 'Admin@2026');
     } else {

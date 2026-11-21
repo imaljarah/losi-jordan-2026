@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useLanguage } from '../context/LanguageContext';
+import { useAuth } from '../context/AuthContext';
 import {
   Printer,
   Download,
@@ -21,6 +22,7 @@ interface MunicipalityReportProps {
 
 export const MunicipalityReport: React.FC<MunicipalityReportProps> = ({ municipalityId, onBack }) => {
   const { t } = useLanguage();
+  const { role, evaluator } = useAuth();
   const [reportData, setReportData] = useState<any>(null);
   const [loading, setLoading] = useState(true);
 
@@ -116,7 +118,9 @@ export const MunicipalityReport: React.FC<MunicipalityReportProps> = ({ municipa
             <div><strong>Cycle:</strong> LOSI Jordan 2026</div>
             <div><strong>Date:</strong> {new Date(generatedDate).toLocaleDateString()}</div>
             <div><strong>Entity Type:</strong> {municipality.entity_type}</div>
-            <div><strong>Evaluators:</strong> {evaluators.map((e: any) => e.full_name).join(', ') || 'Lead Assessor'}</div>
+            <div>
+              <strong>Assessor:</strong> {role === 'evaluator' ? (evaluator?.full_name || 'Accredited Assessor') : (evaluators.map((e: any) => e.full_name).join(', ') || 'Lead Assessor')}
+            </div>
           </div>
         </div>
 

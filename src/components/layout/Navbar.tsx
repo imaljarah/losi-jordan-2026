@@ -58,29 +58,37 @@ export const Navbar: React.FC<NavbarProps> = ({ onToggleSidebar }) => {
           </div>
         </div>
 
-        {/* Right Section: Fast Role Switcher, Language Toggle, User Profile */}
+        {/* Right Section: Role Simulator (Admin Only), Language Toggle, User Profile */}
         <div className="flex items-center space-x-3 rtl:space-x-reverse">
 
-          {/* Role / Test Switcher */}
-          <div className="hidden sm:flex items-center bg-slate-100 rounded-lg p-1 border border-slate-200">
-            <span className="text-xs font-semibold text-slate-500 px-2">Role:</span>
-            <select
-              aria-label="Select role or assessor profile"
-              className="text-xs font-medium bg-white text-slate-800 rounded px-2 py-1 border border-slate-300 focus:outline-none focus:ring-1 focus:ring-blue-500 cursor-pointer"
-              value={role === 'admin' ? 'admin' : (user?.email || '')}
-              onChange={(e) => quickSwitch(e.target.value)}
-            >
-              <option value="admin">Administrator (Full Control)</option>
-              <optgroup label="Assigned Evaluators">
-                <option value="i.aljarah@ju.edu.jo">Dr. Ibrahim Al-Jarrah (Irbid)</option>
-                <option value="m_hadidi99@yahoo.com">Mohammad Al-Hadidi (As-Salt)</option>
-                <option value="dr.falhammad@bau.edu.jo">Dr. Fawwaz Al-Hammad (As-Salt)</option>
-                <option value="o.hujran@uaeu.ac.ae">Dr. Omar Al-Hujran (Amman)</option>
-                <option value="shrouq.farajat@gmail.com">Shrouq Al-Farajat (Petra)</option>
-                <option value="nemerw@gmail.com">Nemer Wahbeh</option>
-              </optgroup>
-            </select>
-          </div>
+          {/* Admin Testing Switcher — Strictly hidden for Evaluators */}
+          {role === 'admin' ? (
+            <div className="hidden sm:flex items-center bg-slate-100 rounded-lg p-1 border border-slate-200">
+              <span className="text-[11px] font-semibold text-slate-500 px-2">Simulate Assessor:</span>
+              <select
+                aria-label="Select role or assessor profile"
+                className="text-xs font-medium bg-white text-slate-800 rounded px-2 py-1 border border-slate-300 focus:outline-none focus:ring-1 focus:ring-blue-500 cursor-pointer"
+                value="admin"
+                onChange={(e) => quickSwitch(e.target.value)}
+              >
+                <option value="admin">Administrator (Lead Admin)</option>
+                <optgroup label="Simulate Evaluator Workspace">
+                  <option value="i.aljarah@ju.edu.jo">Dr. Ibrahim Al-Jarrah (Irbid)</option>
+                  <option value="m_hadidi99@yahoo.com">Mohammad Al-Hadidi (As-Salt)</option>
+                  <option value="dr.falhammad@bau.edu.jo">Dr. Fawwaz Al-Hammad (As-Salt)</option>
+                  <option value="o.hujran@uaeu.ac.ae">Dr. Omar Al-Hujran (Amman)</option>
+                  <option value="shrouq.farajat@gmail.com">Shrouq Al-Farajat (Petra)</option>
+                  <option value="nemerw@gmail.com">Nemer Wahbeh</option>
+                </optgroup>
+              </select>
+            </div>
+          ) : (
+            /* Evaluator Mode: Fixed badge showing only their role, completely locked with no other users listed */
+            <div className="hidden sm:flex items-center px-3 py-1.5 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold space-x-1.5 rtl:space-x-reverse">
+              <UserCheck className="w-3.5 h-3.5 text-emerald-600" />
+              <span>Assessor Workspace</span>
+            </div>
+          )}
 
           {/* Language Switcher */}
           <button
