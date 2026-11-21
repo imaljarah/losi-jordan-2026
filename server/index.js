@@ -182,16 +182,17 @@ app.post('/api/auth/logout', (req, res) => {
 // DASHBOARD STATS
 // ----------------------------------------------------
 app.get('/api/dashboard/stats', (req, res) => {
-  const totalMunicipalities = db.prepare('SELECT COUNT(*) as c FROM municipalities WHERE active = 1').get().c;
-  const totalEvaluators = db.prepare('SELECT COUNT(*) as c FROM evaluators WHERE account_status = "Active"').get().c;
-  const totalAssessorsAll = db.prepare('SELECT COUNT(*) as c FROM evaluators').get().c;
-  const flaggedEvaluators = db.prepare('SELECT COUNT(*) as c FROM evaluators WHERE needs_review = 1').get().c;
+  try {
+    const totalMunicipalities = db.prepare('SELECT COUNT(*) as c FROM municipalities WHERE active = 1').get().c;
+    const totalEvaluators = db.prepare("SELECT COUNT(*) as c FROM evaluators WHERE account_status = 'Active'").get().c;
+    const totalAssessorsAll = db.prepare('SELECT COUNT(*) as c FROM evaluators').get().c;
+    const flaggedEvaluators = db.prepare('SELECT COUNT(*) as c FROM evaluators WHERE needs_review = 1').get().c;
 
-  const totalAssessments = db.prepare('SELECT COUNT(*) as c FROM assessments').get().c;
-  const completedAssessments = db.prepare('SELECT COUNT(*) as c FROM assessments WHERE status IN ("submitted", "approved")').get().c;
-  const inProgressAssessments = db.prepare('SELECT COUNT(*) as c FROM assessments WHERE status = "in_progress"').get().c;
-  const underReviewAssessments = db.prepare('SELECT COUNT(*) as c FROM assessments WHERE status = "under_review"').get().c;
-  const approvedAssessments = db.prepare('SELECT COUNT(*) as c FROM assessments WHERE status = "approved"').get().c;
+    const totalAssessments = db.prepare('SELECT COUNT(*) as c FROM assessments').get().c;
+    const completedAssessments = db.prepare("SELECT COUNT(*) as c FROM assessments WHERE status IN ('submitted', 'approved')").get().c;
+    const inProgressAssessments = db.prepare("SELECT COUNT(*) as c FROM assessments WHERE status = 'in_progress'").get().c;
+    const underReviewAssessments = db.prepare("SELECT COUNT(*) as c FROM assessments WHERE status = 'under_review'").get().c;
+    const approvedAssessments = db.prepare("SELECT COUNT(*) as c FROM assessments WHERE status = 'approved'").get().c;
 
   // Progress by municipality
   const muniProgress = db.prepare(`
@@ -274,6 +275,10 @@ app.get('/api/dashboard/stats', (req, res) => {
     categoryStats,
     recentActivities
   });
+  } catch (err) {
+    console.error('Error fetching dashboard stats:', err);
+    res.status(500).json({ error: 'Failed to fetch dashboard stats' });
+  }
 });
 
 // ----------------------------------------------------
@@ -478,45 +483,50 @@ app.get('/api/evaluators', (req, res) => {
 });
 
 app.post('/api/evaluators', (req, res) => {
-  const { full_name, email, phone } = req.body;
-  if (!full_name || !full_name.trim()) {
-    return res.status(400).json({ error: 'Evaluator full name is required' });
-  }
-
-  const cleanName = full_name.trim();
-  const cleanEmail = email ? email.trim() : null;
-  const cleanPhone = phone ? phone.trim() : null;
-
-  const emailRegex = /^[\w\.-]+@[\w\.-]+\.\w+$/;
-  const isValid = Boolean(cleanEmail && emailRegex.test(cleanEmail));
-  const needsReview = !isValid;
-  const reviewReason = needsReview ? 'Missing or malformed email address; requires administrator review before invitation' : null;
-
-  const id = `eval-${Date.now()}`;
-  let userId = null;
-
-  if (isValid && cleanEmail) {
-    let existingUser = db.prepare('SELECT id FROM users WHERE LOWER(email) = ?').get(cleanEmail.toLowerCase());
-    if (existingUser) {
-      userId = existingUser.id;
-    } else {
-      userId = generateUUID();
-      db.prepare(`
-        INSERT INTO users (id, email, password_hash, full_name, role, phone, active)
-        VALUES (?, ?, ?, ?, 'evaluator', ?, 1)
-      `).run(userId, cleanEmail.toLowerCase(), hashPassword('Evaluator@2026'), cleanName, cleanPhone);
+  try {
+    const { full_name, email, phone } = req.body;
+    if (!full_name || !full_name.trim()) {
+      return res.status(400).json({ error: 'Evaluator full name is required' });
     }
+
+    const cleanName = full_name.trim();
+    const cleanEmail = email && email.trim() ? email.trim() : null;
+    const cleanPhone = phone && phone.trim() ? phone.trim() : null;
+
+    const emailRegex = /^[\w\.-]+@[\w\.-]+\.\w+$/;
+    const isValid = Boolean(cleanEmail && emailRegex.test(cleanEmail));
+    const needsReview = !isValid;
+    const reviewReason = needsReview ? 'Missing or malformed email address; requires administrator review before invitation' : null;
+
+    const id = `eval-${Date.now()}`;
+    let userId = null;
+
+    if (isValid && cleanEmail) {
+      let existingUser = db.prepare('SELECT id FROM users WHERE LOWER(email) = ?').get(cleanEmail.toLowerCase());
+      if (existingUser) {
+        userId = existingUser.id;
+      } else {
+        userId = generateUUID();
+        db.prepare(`
+          INSERT INTO users (id, email, password_hash, full_name, role, phone, active)
+          VALUES (?, ?, ?, ?, 'evaluator', ?, 1)
+        `).run(userId, cleanEmail.toLowerCase(), hashPassword('Evaluator@2026'), cleanName, cleanPhone);
+      }
+    }
+
+    const accountStatus = needsReview ? 'Action Required' : (userId ? 'Active' : 'Pending Invitation');
+
+    db.prepare(`
+      INSERT INTO evaluators (id, user_id, full_name, email, phone, is_email_valid, needs_review, review_reason, account_status)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `).run(id, userId, cleanName, cleanEmail, cleanPhone, isValid ? 1 : 0, needsReview ? 1 : 0, reviewReason, accountStatus);
+
+    logAudit('evaluators', id, 'CREATE', null, 'Administrator', null, req.body, req);
+    res.json({ success: true, id, message: 'Assessor added successfully' });
+  } catch (err) {
+    console.error('Error adding evaluator:', err);
+    res.status(500).json({ error: err.message || 'Failed to create evaluator' });
   }
-
-  const accountStatus = needsReview ? 'Action Required' : (userId ? 'Active' : 'Pending Invitation');
-
-  db.prepare(`
-    INSERT INTO evaluators (id, user_id, full_name, email, phone, is_email_valid, needs_review, review_reason, account_status)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-  `).run(id, userId, cleanName, cleanEmail, cleanPhone, isValid ? 1 : 0, needsReview ? 1 : 0, reviewReason, accountStatus);
-
-  logAudit('evaluators', id, 'CREATE', null, 'Administrator', null, req.body, req);
-  res.json({ success: true, id, message: 'Assessor added successfully' });
 });
 
 app.put('/api/evaluators/:id', (req, res) => {
@@ -1443,9 +1453,18 @@ app.post('/api/settings/reset-demo', (req, res) => {
 // Serve static frontend assets
 const distPath = path.join(ROOT_DIR, 'dist');
 if (fs.existsSync(distPath)) {
+  app.use((req, res, next) => {
+    if (req.path === '/' || req.path === '/index.html') {
+      res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
+      res.setHeader('Pragma', 'no-cache');
+      res.setHeader('Expires', '0');
+    }
+    next();
+  });
   app.use(express.static(distPath));
   app.get('*', (req, res, next) => {
     if (req.path.startsWith('/api')) return next();
+    res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
     res.sendFile(path.join(distPath, 'index.html'));
   });
 }
