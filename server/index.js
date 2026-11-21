@@ -477,6 +477,48 @@ app.get('/api/evaluators', (req, res) => {
   })));
 });
 
+app.post('/api/evaluators', (req, res) => {
+  const { full_name, email, phone } = req.body;
+  if (!full_name || !full_name.trim()) {
+    return res.status(400).json({ error: 'Evaluator full name is required' });
+  }
+
+  const cleanName = full_name.trim();
+  const cleanEmail = email ? email.trim() : null;
+  const cleanPhone = phone ? phone.trim() : null;
+
+  const emailRegex = /^[\w\.-]+@[\w\.-]+\.\w+$/;
+  const isValid = Boolean(cleanEmail && emailRegex.test(cleanEmail));
+  const needsReview = !isValid;
+  const reviewReason = needsReview ? 'Missing or malformed email address; requires administrator review before invitation' : null;
+
+  const id = `eval-${Date.now()}`;
+  let userId = null;
+
+  if (isValid && cleanEmail) {
+    let existingUser = db.prepare('SELECT id FROM users WHERE LOWER(email) = ?').get(cleanEmail.toLowerCase());
+    if (existingUser) {
+      userId = existingUser.id;
+    } else {
+      userId = generateUUID();
+      db.prepare(`
+        INSERT INTO users (id, email, password_hash, full_name, role, phone, active)
+        VALUES (?, ?, ?, ?, 'evaluator', ?, 1)
+      `).run(userId, cleanEmail.toLowerCase(), hashPassword('Evaluator@2026'), cleanName, cleanPhone);
+    }
+  }
+
+  const accountStatus = needsReview ? 'Action Required' : (userId ? 'Active' : 'Pending Invitation');
+
+  db.prepare(`
+    INSERT INTO evaluators (id, user_id, full_name, email, phone, is_email_valid, needs_review, review_reason, account_status)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+  `).run(id, userId, cleanName, cleanEmail, cleanPhone, isValid ? 1 : 0, needsReview ? 1 : 0, reviewReason, accountStatus);
+
+  logAudit('evaluators', id, 'CREATE', null, 'Administrator', null, req.body, req);
+  res.json({ success: true, id, message: 'Assessor added successfully' });
+});
+
 app.put('/api/evaluators/:id', (req, res) => {
   const { full_name, email, phone, account_status } = req.body;
   const existing = db.prepare('SELECT * FROM evaluators WHERE id = ?').get(req.params.id);
