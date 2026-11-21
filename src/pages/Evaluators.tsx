@@ -50,6 +50,7 @@ export const Evaluators: React.FC<EvaluatorsProps> = ({ onNavigate }) => {
       if (res.ok) {
         const data = await res.json();
         setEvaluators(data);
+        window.dispatchEvent(new Event('losi-data-changed'));
       }
     } catch (err) {
       console.error('Failed to load evaluators:', err);
@@ -374,7 +375,7 @@ export const Evaluators: React.FC<EvaluatorsProps> = ({ onNavigate }) => {
               filterStatus === 'all' ? 'bg-navy-900 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
             }`}
           >
-            All Assessors (12)
+            All Assessors ({evaluators.length})
           </button>
           <button
             onClick={() => setFilterStatus('active')}
@@ -382,7 +383,7 @@ export const Evaluators: React.FC<EvaluatorsProps> = ({ onNavigate }) => {
               filterStatus === 'active' ? 'bg-navy-900 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
             }`}
           >
-            Active / Invited (8)
+            Active / Invited ({evaluators.filter(e => !e.needs_review).length})
           </button>
           <button
             onClick={() => setFilterStatus('review')}

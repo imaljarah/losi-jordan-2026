@@ -223,25 +223,25 @@ export const Questions: React.FC = () => {
         <div className="flex flex-wrap gap-2 pt-2 border-t border-slate-100">
           <button
             onClick={() => setSelectedCategory('all')}
-            className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
+            className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
               selectedCategory === 'all'
                 ? 'bg-navy-900 text-white shadow-sm'
                 : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
             }`}
           >
-            All Categories (100)
+            All Categories ({categories.reduce((acc, c) => acc + (c.question_count || 0), 0) || questions.length || 100})
           </button>
           {categories.map((c) => (
             <button
               key={c.id}
               onClick={() => setSelectedCategory(c.code)}
-              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
+              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
                 selectedCategory === c.code
                   ? 'bg-blue-600 text-white shadow-sm'
                   : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
               }`}
             >
-              {c.name_en}
+              {c.name_en} {c.question_count !== undefined ? `(${c.question_count})` : ''}
             </button>
           ))}
         </div>

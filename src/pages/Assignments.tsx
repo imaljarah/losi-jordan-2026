@@ -24,6 +24,7 @@ export const Assignments: React.FC<AssignmentsProps> = ({ onNavigate }) => {
   const [evaluators, setEvaluators] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
+  const [filterStatus, setFilterStatus] = useState<'all' | 'in_progress' | 'submitted' | 'not_started'>('all');
 
   // New assignment modal
   const [showModal, setShowModal] = useState(false);
@@ -37,7 +38,10 @@ export const Assignments: React.FC<AssignmentsProps> = ({ onNavigate }) => {
         fetch('/api/municipalities'),
         fetch('/api/evaluators')
       ]);
-      if (asgRes.ok) setAssignments(await asgRes.json());
+      if (asgRes.ok) {
+        setAssignments(await asgRes.json());
+        window.dispatchEvent(new Event('losi-data-changed'));
+      }
       if (munRes.ok) setMunicipalities(await munRes.json());
       if (evalRes.ok) setEvaluators(await evalRes.json());
     } catch (err) {
@@ -89,8 +93,13 @@ export const Assignments: React.FC<AssignmentsProps> = ({ onNavigate }) => {
   };
 
   const filtered = assignments.filter(a => {
-    return a.municipality_name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-           a.evaluator_name.toLowerCase().includes(searchTerm.toLowerCase());
+    const matchesSearch = a.municipality_name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                          a.evaluator_name.toLowerCase().includes(searchTerm.toLowerCase());
+    if (!matchesSearch) return false;
+    if (filterStatus === 'in_progress') return a.assessment_status === 'in_progress';
+    if (filterStatus === 'submitted') return a.assessment_status === 'submitted' || a.assessment_status === 'approved';
+    if (filterStatus === 'not_started') return !a.assessment_status || a.assessment_status === 'not_started';
+    return true;
   });
 
   return (
@@ -101,7 +110,7 @@ export const Assignments: React.FC<AssignmentsProps> = ({ onNavigate }) => {
         <div>
           <div className="flex items-center space-x-2.5 rtl:space-x-reverse">
             <h1 className="text-xl sm:text-2xl font-extrabold text-navy-900">
-              Assessor Assignments & Workload Matrix
+              Assessor Assignments & Workload Matrix ({assignments.length} Total)
             </h1>
             <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-blue-100 text-blue-800">
               Cycle 2026
@@ -114,15 +123,15 @@ export const Assignments: React.FC<AssignmentsProps> = ({ onNavigate }) => {
 
         <button
           onClick={handleOpenModal}
-          className="inline-flex items-center justify-center px-4 py-2.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-sm transition-colors space-x-1.5 rtl:space-x-reverse"
+          className="inline-flex items-center justify-center px-4 py-2.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-sm transition-colors space-x-1.5 rtl:space-x-reverse cursor-pointer"
         >
           <Plus className="w-4 h-4" />
           <span>New Assignment</span>
         </button>
       </div>
 
-      {/* Search */}
-      <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex items-center justify-between">
+      {/* Search and Dynamic Filter Buttons */}
+      <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex flex-col md:flex-row gap-3 items-center justify-between">
         <div className="relative w-full sm:w-80">
           <Search className="w-4 h-4 absolute left-3 rtl:right-3 rtl:left-auto top-3 text-slate-400" />
           <input
@@ -134,8 +143,39 @@ export const Assignments: React.FC<AssignmentsProps> = ({ onNavigate }) => {
           />
         </div>
 
-        <div className="text-xs text-slate-500 font-semibold">
-          Total Active Assignments: <span className="font-bold text-navy-900">{assignments.length}</span>
+        <div className="flex flex-wrap items-center gap-2 w-full md:w-auto">
+          <button
+            onClick={() => setFilterStatus('all')}
+            className={`px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer transition-colors ${
+              filterStatus === 'all' ? 'bg-navy-900 text-white shadow-sm' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+            }`}
+          >
+            All Assignments ({assignments.length})
+          </button>
+          <button
+            onClick={() => setFilterStatus('in_progress')}
+            className={`px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer transition-colors ${
+              filterStatus === 'in_progress' ? 'bg-amber-600 text-white shadow-sm' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+            }`}
+          >
+            In Progress ({assignments.filter(a => a.assessment_status === 'in_progress').length})
+          </button>
+          <button
+            onClick={() => setFilterStatus('submitted')}
+            className={`px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer transition-colors ${
+              filterStatus === 'submitted' ? 'bg-emerald-600 text-white shadow-sm' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+            }`}
+          >
+            Submitted ({assignments.filter(a => a.assessment_status === 'submitted' || a.assessment_status === 'approved').length})
+          </button>
+          <button
+            onClick={() => setFilterStatus('not_started')}
+            className={`px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer transition-colors ${
+              filterStatus === 'not_started' ? 'bg-navy-900 text-white shadow-sm' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+            }`}
+          >
+            Not Started ({assignments.filter(a => !a.assessment_status || a.assessment_status === 'not_started').length})
+          </button>
         </div>
       </div>
 

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../context/LanguageContext';
 import {
@@ -31,13 +31,55 @@ export const Sidebar: React.FC<SidebarProps> = ({ currentTab, onSelectTab, isOpe
   const { role, user, evaluator, logout } = useAuth();
   const { t } = useLanguage();
 
+  const [counts, setCounts] = useState<{
+    municipalities?: number;
+    evaluators?: number;
+    assignments?: number;
+    questions?: number;
+  }>({
+    municipalities: 16,
+    evaluators: 12,
+    assignments: 8,
+    questions: 100
+  });
+
+  const fetchCounts = async () => {
+    try {
+      const res = await fetch('/api/dashboard/stats');
+      if (res.ok) {
+        const data = await res.json();
+        setCounts({
+          municipalities: data.kpis?.totalMunicipalities ?? 16,
+          evaluators: data.kpis?.totalAssessorsAll ?? 12,
+          assignments: data.kpis?.totalAssignments !== undefined ? data.kpis.totalAssignments : (data.kpis?.totalAssessments ?? 8),
+          questions: data.kpis?.totalQuestions ?? 100
+        });
+      }
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
+  useEffect(() => {
+    fetchCounts();
+    const handleDataChanged = () => {
+      fetchCounts();
+    };
+    window.addEventListener('losi-data-changed', handleDataChanged);
+    const interval = setInterval(fetchCounts, 8000);
+    return () => {
+      window.removeEventListener('losi-data-changed', handleDataChanged);
+      clearInterval(interval);
+    };
+  }, []);
+
   const adminNavItems = [
     { id: 'dashboard', label: t('nav.dashboard'), icon: LayoutDashboard },
-    { id: 'municipalities', label: t('nav.municipalities'), icon: Building2, badge: '15' },
+    { id: 'municipalities', label: t('nav.municipalities'), icon: Building2, badge: String(counts.municipalities ?? 16) },
     { id: 'assessments', label: t('nav.assessments'), icon: ClipboardList },
-    { id: 'questions', label: t('nav.questions'), icon: HelpCircle, badge: '100' },
-    { id: 'evaluators', label: t('nav.evaluators'), icon: Users, badge: '12' },
-    { id: 'assignments', label: t('nav.assignments'), icon: UserCheck },
+    { id: 'questions', label: t('nav.questions'), icon: HelpCircle, badge: String(counts.questions ?? 100) },
+    { id: 'evaluators', label: t('nav.evaluators'), icon: Users, badge: String(counts.evaluators ?? 12) },
+    { id: 'assignments', label: t('nav.assignments'), icon: UserCheck, badge: counts.assignments !== undefined ? String(counts.assignments) : undefined },
     { id: 'reviews', label: t('nav.reviews'), icon: GitMerge, badge: 'Reconcile' },
     { id: 'results', label: t('nav.results'), icon: BarChart3 },
     { id: 'analytics_2022', label: t('nav.analytics_2022'), icon: History, badge: '2022' },

@@ -47,6 +47,7 @@ export const Municipalities: React.FC<MunicipalitiesProps> = ({ onNavigate }) =>
       if (res.ok) {
         const data = await res.json();
         setMunicipalities(data);
+        window.dispatchEvent(new Event('losi-data-changed'));
       }
     } catch (err) {
       console.error('Failed to load municipalities:', err);
@@ -184,7 +185,7 @@ export const Municipalities: React.FC<MunicipalitiesProps> = ({ onNavigate }) =>
               Jordanian Municipalities & Entities
             </h1>
             <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-blue-100 text-blue-800">
-              15 Verified Entities
+              {municipalities.length} Verified Entities
             </span>
           </div>
           <p className="text-xs sm:text-sm text-slate-500 mt-1">
@@ -220,27 +221,27 @@ export const Municipalities: React.FC<MunicipalitiesProps> = ({ onNavigate }) =>
           <div className="inline-flex rounded-lg border border-slate-200 p-1 bg-slate-50 text-xs">
             <button
               onClick={() => setFilter2022('all')}
-              className={`px-3 py-1 rounded-md font-semibold transition-colors ${
+              className={`px-3 py-1 rounded-md font-semibold transition-colors cursor-pointer ${
                 filter2022 === 'all' ? 'bg-white text-blue-600 shadow-sm' : 'text-slate-600 hover:text-navy-900'
               }`}
             >
-              All (15)
+              All ({municipalities.length})
             </button>
             <button
               onClick={() => setFilter2022('2022')}
-              className={`px-3 py-1 rounded-md font-semibold transition-colors ${
+              className={`px-3 py-1 rounded-md font-semibold transition-colors cursor-pointer ${
                 filter2022 === '2022' ? 'bg-white text-blue-600 shadow-sm' : 'text-slate-600 hover:text-navy-900'
               }`}
             >
-              2022 Study (11)
+              2022 Study ({municipalities.filter(m => m.status_2022 === 'Yes').length})
             </button>
             <button
               onClick={() => setFilter2022('new')}
-              className={`px-3 py-1 rounded-md font-semibold transition-colors ${
+              className={`px-3 py-1 rounded-md font-semibold transition-colors cursor-pointer ${
                 filter2022 === 'new' ? 'bg-white text-blue-600 shadow-sm' : 'text-slate-600 hover:text-navy-900'
               }`}
             >
-              New 2026 (4)
+              New 2026 ({municipalities.filter(m => m.status_2022 === 'New').length})
             </button>
           </div>
         </div>

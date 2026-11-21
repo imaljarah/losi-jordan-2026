@@ -189,6 +189,8 @@ app.get('/api/dashboard/stats', (req, res) => {
     const flaggedEvaluators = db.prepare('SELECT COUNT(*) as c FROM evaluators WHERE needs_review = 1').get().c;
 
     const totalAssessments = db.prepare('SELECT COUNT(*) as c FROM assessments').get().c;
+    const totalAssignments = db.prepare('SELECT COUNT(*) as c FROM assignments').get().c;
+    const totalQuestions = db.prepare('SELECT COUNT(*) as c FROM questions WHERE active = 1').get().c;
     const completedAssessments = db.prepare("SELECT COUNT(*) as c FROM assessments WHERE status IN ('submitted', 'approved')").get().c;
     const inProgressAssessments = db.prepare("SELECT COUNT(*) as c FROM assessments WHERE status = 'in_progress'").get().c;
     const underReviewAssessments = db.prepare("SELECT COUNT(*) as c FROM assessments WHERE status = 'under_review'").get().c;
@@ -263,7 +265,9 @@ app.get('/api/dashboard/stats', (req, res) => {
       totalActiveEvaluators: totalEvaluators,
       totalAssessorsAll,
       flaggedEvaluators,
+      totalAssignments,
       totalAssessments,
+      totalQuestions,
       completedAssessments,
       inProgressAssessments,
       pendingReviews: completedAssessments - approvedAssessments,
