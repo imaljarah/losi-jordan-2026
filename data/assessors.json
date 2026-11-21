@@ -1,0 +1,134 @@
+[
+  {
+    "id": "eval-01",
+    "name": "محمد الحديدي",
+    "email": "m_hadidi99@yahoo.com",
+    "phone": "0791000921",
+    "is_email_valid": true,
+    "needs_review": false,
+    "review_reason": null,
+    "account_status": "Pending Invitation",
+    "role": "evaluator"
+  },
+  {
+    "id": "eval-02",
+    "name": "نمر وهبة",
+    "email": "nemerw@gmail.com",
+    "phone": "079938934",
+    "is_email_valid": true,
+    "needs_review": false,
+    "review_reason": null,
+    "account_status": "Pending Invitation",
+    "role": "evaluator"
+  },
+  {
+    "id": "eval-03",
+    "name": "محمد حسين عربيات",
+    "email": "Mohammad.arabiat1987@gmail.com",
+    "phone": "00962786102009",
+    "is_email_valid": true,
+    "needs_review": false,
+    "review_reason": null,
+    "account_status": "Pending Invitation",
+    "role": "evaluator"
+  },
+  {
+    "id": "eval-04",
+    "name": "د.عمر الحجران",
+    "email": "O.hujran@uaeu.ac.ae",
+    "phone": "00971543266266",
+    "is_email_valid": true,
+    "needs_review": false,
+    "review_reason": null,
+    "account_status": "Pending Invitation",
+    "role": "evaluator"
+  },
+  {
+    "id": "eval-05",
+    "name": "ميرا عطالله",
+    "email": "Miraattallah6@gmail.com",
+    "phone": "+962791305971",
+    "is_email_valid": true,
+    "needs_review": false,
+    "review_reason": null,
+    "account_status": "Pending Invitation",
+    "role": "evaluator"
+  },
+  {
+    "id": "eval-06",
+    "name": "د. فواز علي فرحان الحماد",
+    "email": "dr.falhammad@bau.edu.jo",
+    "phone": "00962779874308",
+    "is_email_valid": true,
+    "needs_review": false,
+    "review_reason": null,
+    "account_status": "Pending Invitation",
+    "role": "evaluator"
+  },
+  {
+    "id": "eval-07",
+    "name": "شروق علي فهيد الفرجات",
+    "email": "shrouq.farajat@gmail.com",
+    "phone": "0779345073",
+    "is_email_valid": true,
+    "needs_review": false,
+    "review_reason": null,
+    "account_status": "Pending Invitation",
+    "role": "evaluator"
+  },
+  {
+    "id": "eval-08",
+    "name": "تالا المومني",
+    "email": null,
+    "phone": "0781385341",
+    "is_email_valid": false,
+    "needs_review": true,
+    "review_reason": "Missing or malformed email address; requires administrator review before invitation",
+    "account_status": "Action Required",
+    "role": "evaluator"
+  },
+  {
+    "id": "eval-09",
+    "name": "د. ابراهيم مثقال مصطفى الجراح",
+    "email": "i.aljarah@ju.edu.jo",
+    "phone": "00962778238714",
+    "is_email_valid": true,
+    "needs_review": false,
+    "review_reason": null,
+    "account_status": "Pending Invitation",
+    "role": "evaluator"
+  },
+  {
+    "id": "eval-10",
+    "name": "د. يزن الشمايلة",
+    "email": null,
+    "phone": "00962796189480",
+    "is_email_valid": false,
+    "needs_review": true,
+    "review_reason": "Missing or malformed email address; requires administrator review before invitation",
+    "account_status": "Action Required",
+    "role": "evaluator"
+  },
+  {
+    "id": "eval-11",
+    "name": "د. شاكر العدوان",
+    "email": null,
+    "phone": "00962795191523",
+    "is_email_valid": false,
+    "needs_review": true,
+    "review_reason": "Missing or malformed email address; requires administrator review before invitation",
+    "account_status": "Action Required",
+    "role": "evaluator"
+  },
+  {
+    "id": "eval-12",
+    "name": "عبد الله الزعبي",
+    "email": null,
+    "phone": "0096279692461",
+    "is_email_valid": false,
+    "needs_review": true,
+    "review_reason": "Missing or malformed email address; requires administrator review before invitation",
+    "account_status": "Action Required",
+    "role": "evaluator"
+  }
+]

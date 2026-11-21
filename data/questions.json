@@ -1,0 +1,1002 @@
+[
+  {
+    "order_index": 1,
+    "indicator_code": "#201",
+    "raw_question": "#201 Is MGP (Municipal Government Portal) compatible with different web browsers?",
+    "question_text": "Is MGP (Municipal Government Portal) compatible with different web browsers?",
+    "scoring_guide": "Assessors should start by accessing http://gs.statcounter.com/browser-market-share and see which are the three most popular web browsers used in the country. Then, they should test the municipality website in each of these three web browsers.\n\nMark for this indicator should be \"yes\" if the municipality's website is compatible with the three web browsers; otherwise the mark should be \"no\".",
+    "category": "Technical",
+    "max_score": 1,
+    "binary_scoring": true
+  },
+  {
+    "order_index": 2,
+    "indicator_code": "#202",
+    "raw_question": "#202 Can the link for the MGP be found on the first result page of any search engine typically used in that country?",
+    "question_text": "Can the link for the MGP be found on the first result page of any search engine typically used in that country?",
+    "scoring_guide": "Assessors should start by accessing http://gs.statcounter.com/browser-market-share and see which are the three most popular search engines used in the country. Then, they should search for the MGP in each of these search engines.\n\nMark for this indicator should be \"yes\" if the municipality's website is showned in the first result page for all the three search engines; otherwise the mark should be \"no\".",
+    "category": "Technical",
+    "max_score": 1,
+    "binary_scoring": true
+  },
+  {
+    "order_index": 3,
+    "indicator_code": "#204",
+    "raw_question": "#204 Is the MGP designed with \"responsive web design\"?",
+    "question_text": "Is the MGP designed with \"responsive web design\"?",
+    "scoring_guide": "Assessors should check if the MGP displays and works well (is navigable and usable) when accessed through a mobile device (e.g., smartphone, tablet). MGP can be provided through a regular web browser (responsive/adaptative website) or through a mobile application.\n\nMark should be \"yes\" if the MGP is designed with \"responsive web design\"; otherwise mark should be \"no\".",
+    "category": "Technical",
+    "max_score": 1,
+    "binary_scoring": true
+  },
+  {
+    "order_index": 4,
+    "indicator_code": "#205",
+    "raw_question": "#205 Is a sitemap (or index) available on the MGP?",
+    "question_text": "Is a sitemap (or index) available on the MGP?",
+    "scoring_guide": "A sitemap is a list of pages of a web site accessible to users. It is a webpage that lists all the available pages within the website, typically organized in hierarchical fashion. This helps visitors and search engine bots find pages on the site.\n\nMark for this indicator should be \"yes\" if there is a sitemap (or index); otherwise mark should be \"no\".",
+    "category": "Technical",
+    "max_score": 1,
+    "binary_scoring": true
+  },
+  {
+    "order_index": 5,
+    "indicator_code": "#206",
+    "raw_question": "#206 Is a search feature available on MGP?",
+    "question_text": "Is a search feature available on MGP?",
+    "scoring_guide": "Assessors should check if there is a search bar on the main web page of the MGP and a search using one word works properly.\n\nMark for this indicator should be \"yes\" if there is a search bar on the main page and works properly; otherwise the mark should be \"no\".",
+    "category": "E-Government Literacy",
+    "max_score": 1,
+    "binary_scoring": true
+  },
+  {
+    "order_index": 6,
+    "indicator_code": "#207",
+    "raw_question": "#207 Does the site provide advanced search options?",
+    "question_text": "Does the site provide advanced search options?",
+    "scoring_guide": "Advanced search options may include features that allow users to run custom searches with specific text, indicate unwanted words, specify date ranges, language options, etc. Options available to refine the results after the search page are also acceptable for \"Yes\" to this question.\n\n\nMark for this indicator should be \"yes\" if advanced search options as described above are available; otherwise mark should be \"no\".",
+    "category": "Technical",
+    "max_score": 1,
+    "binary_scoring": true
+  },
+  {
+    "order_index": 7,
+    "indicator_code": "#212",
+    "raw_question": "#212 Does the MGP offer information or online services in more than ONE language?",
+    "question_text": "Does the MGP offer information or online services in more than ONE language?",
+    "scoring_guide": "Assessors should check if the MGP provides information or services in other language besides the official or primary country language.\n\nMark should be \"yes\" if the MGP offers information or online sevices in more than one language; otherwise should be \"no\".",
+    "category": "Technical",
+    "max_score": 1,
+    "binary_scoring": true
+  },
+  {
+    "order_index": 8,
+    "indicator_code": "#214",
+    "raw_question": "#214 Is there a \"contact us\" feature on MGP (e.g. email, phone, address)?",
+    "question_text": "Is there a \"contact us\" feature on MGP (e.g. email, phone, address)?",
+    "scoring_guide": "The “contact us” feature comes in a variety of labels formats; however, as long as one finds the method of contact, this feature should be scored positively.\n\nMark should be \"yes\" if there is a \"contact us\" feature; otherwise should be \"no\".",
+    "category": "Content",
+    "max_score": 1,
+    "binary_scoring": true
+  },
+  {
+    "order_index": 9,
+    "indicator_code": "#215",
+    "raw_question": "#215 Is information available on the MGP about the organizational structure or chart of the local government?",
+    "question_text": "Is information available on the MGP about the organizational structure or chart of the local government?",
+    "scoring_guide": "Mark should be \"yes\" if information  is available; otherwise mark should be \"no\".",
+    "category": "Institutional Framework",
+    "max_score": 1,
+    "binary_scoring": true
+  },
+  {
+    "order_index": 10,
+    "indicator_code": "#216",
+    "raw_question": "#216 Is any information available on the MGP regarding the names and titles of head of departments/functions?",
+    "question_text": "Is any information available on the MGP regarding the names and titles of head of departments/functions?",
+    "scoring_guide": "Mark should be \"yes\" if information is available; otherwise mark should be \"no\".",
+    "category": "Institutional Framework",
+    "max_score": 1,
+    "binary_scoring": true
+  },
+  {
+    "order_index": 11,
+    "indicator_code": "#217",
+    "raw_question": "#217 Is information about municipality (about history, demographics, geographical region, economy, tourism, nature) available on the MGP?",
+    "question_text": "Is information about municipality (about history, demographics, geographical region, economy, tourism, nature) available on the MGP?",
+    "scoring_guide": "\"Information about municipality\" comprehends, for instance, information about the history, geography, collectivities, demography, culture, tourism, and economy of the municipality.\n\nMark should be \"yes\" if at least one of the examples provided is available on the MGP; otherwise should be \"no\".",
+    "category": "Content",
+    "max_score": 1,
+    "binary_scoring": true
+  },
+  {
+    "order_index": 12,
+    "indicator_code": "#218",
+    "raw_question": "#218 Does the MGP provide information on how people can receive updates or subscribe to notifications to keep updated about emergency situations (weather / natural disaster / air pollution, flooding, earthquake alert, etc.)?",
+    "question_text": "Does the MGP provide information on how people can receive updates or subscribe to notifications to keep updated about emergency situations (weather / natural disaster / air pollution, flooding, earthquake alert, etc.)?",
+    "scoring_guide": "Assessors should check if the MGP provides information regarding the existence and use of a web push notification mechanism. Is there information on how people can receive updates or subscribe to notifications to keep updated about emergency situations (weather, natural disaster, air quality, flooding, earthquake, etc.)?\n\nSometimes the information may be available in a link provided to the external platform used by the municipality. For example: \"https://a858-nycnotify.nyc.gov/notifynyc/ -https://www.nyc.gov/site/severeweather/index.page \n\" \n\nMark should be \"yes\" if information is available on the MGP; otherwise mark should be \"no\".",
+    "category": "Content",
+    "max_score": 1,
+    "binary_scoring": true
+  },
+  {
+    "order_index": 13,
+    "indicator_code": "#219",
+    "raw_question": "#219 Does MGP provide sources of information (budget or policy) related to its municipality budget?",
+    "question_text": "Does MGP provide sources of information (budget or policy) related to its municipality budget?",
+    "scoring_guide": "Assessors should check if the MGP contains information (content or documents) regarding municipality budget.\n\nMark should be \"yes\" if information is available on the MGP; otherwise mark should be \"no\".",
+    "category": "Content",
+    "max_score": 1,
+    "binary_scoring": true
+  },
+  {
+    "order_index": 14,
+    "indicator_code": "#220",
+    "raw_question": "#220 Does the MGP provide any announcements of forthcoming procurement/bidding processes?",
+    "question_text": "Does the MGP provide any announcements of forthcoming procurement/bidding processes?",
+    "scoring_guide": "A government procurement is the acquisition of goods, services or works from an external source by a government. Some governments may use the terms \"tender\" or \"contract\" instead. For example https://www.nyc.gov/site/finance/about/procurements.page. \n\nMark should be \"yes\" if information about this is available on the MGP or a link provided to the external platform used by the municipality; otherwise mark should be \"no\".",
+    "category": "Content",
+    "max_score": 1,
+    "binary_scoring": true
+  },
+  {
+    "order_index": 15,
+    "indicator_code": "#221",
+    "raw_question": "#221 Does the MGP provide information about the results of any government procurement/bidding process?",
+    "question_text": "Does the MGP provide information about the results of any government procurement/bidding process?",
+    "scoring_guide": "Mark should be \"yes\" if information about results of procurement processes is available on the MGP or on the external platform used by the municipality; otherwise mark should be \"no\".",
+    "category": "Content",
+    "max_score": 1,
+    "binary_scoring": true
+  },
+  {
+    "order_index": 16,
+    "indicator_code": "#222",
+    "raw_question": "#222 Does MGP present list of the services provided by the municipality?",
+    "question_text": "Does MGP present list of the services provided by the municipality?",
+    "scoring_guide": "The list of services provided includes information about each service (e.g. Name, Description, Process, Documents, Timetable, Cost, etc.).\n\nMark should be \"yes\" if information about services provided is available on the MGP; otherwise mark should be \"no\".",
+    "category": "Content",
+    "max_score": 1,
+    "binary_scoring": true
+  },
+  {
+    "order_index": 17,
+    "indicator_code": "#223",
+    "raw_question": "#223 Is there evidence that government provides online services in partnership with 3rd parties?",
+    "question_text": "Is there evidence that government provides online services in partnership with 3rd parties?",
+    "scoring_guide": "Initiatives undertaken in collaboration with 3rd parties (e.g. Crowdsourcing is the practice of funding a project or venture by raising monetary contributions from a large number of people, typically via the internet)\n\nMark should be \"yes\" if information is available; otherwise mark should be \"no\".",
+    "category": "Content",
+    "max_score": 1,
+    "binary_scoring": true
+  },
+  {
+    "order_index": 18,
+    "indicator_code": "#224",
+    "raw_question": "#224 Does the MGP provide information on citizens' rights to access government information? (such as the Freedom of Information Act or Access to Information Act)",
+    "question_text": "Does the MGP provide information on citizens' rights to access government information? (such as the Freedom of Information Act or Access to Information Act)",
+    "scoring_guide": "Assessors should check if the MGP contains information (content or documents) regarding citizens' rights to access government information? (such as the Freedom of Information Act or Access to Information Act).\n\nMark should be \"yes\" if information is available on the MGP; if the information can be found externally but is not linked in the MGP mark should be \"no\".",
+    "category": "Institutional Framework",
+    "max_score": 1,
+    "binary_scoring": true
+  },
+  {
+    "order_index": 19,
+    "indicator_code": "#225a",
+    "raw_question": "#225a Does the government provide free access to Internet i.e. free WIFI in specific areas, or agreement with mobile operators?",
+    "question_text": "Does the government provide free access to Internet i.e. free WIFI in specific areas, or agreement with mobile operators?",
+    "scoring_guide": "Accessors should check if the MGP contains information related to connecting to the city's free WIFI or publishes statements of agreement with mobile operators.\n\nMark should be \"yes\" if information is available on the MGP; otherwise mark should be \"no\".",
+    "category": "E-Government Literacy",
+    "max_score": 1,
+    "binary_scoring": true
+  },
+  {
+    "order_index": 20,
+    "indicator_code": "#225b",
+    "raw_question": "#225b Does the government provide physical spaces i.e. community centres, post offices, libraries and personal assistance to access online services in these locations?",
+    "question_text": "Does the government provide physical spaces i.e. community centres, post offices, libraries and personal assistance to access online services in these locations?",
+    "scoring_guide": "Accessors should check if the MGP contains information about government providing physical spaces i.e. community centers, post offices, libraries and personal assistance to access online services in these locations.\n\nMark should be \"yes\" if information is available on the MGP; otherwise mark should be \"no\".",
+    "category": "E-Government Literacy",
+    "max_score": 1,
+    "binary_scoring": true
+  },
+  {
+    "order_index": 21,
+    "indicator_code": "#226",
+    "raw_question": "#226 Does the website provide information on health matters?",
+    "question_text": "Does the website provide information on health matters?",
+    "scoring_guide": "Assessors should check if the MGP provides information related to health (e.g. coverage of essential health services, health emergency preparedness)\n\nMark should be \"yes\" if information  is available on the MGP; otherwise mark should be \"no\".",
+    "category": "Content",
+    "max_score": 1,
+    "binary_scoring": true
+  },
+  {
+    "order_index": 22,
+    "indicator_code": "#227",
+    "raw_question": "#227 Does the website provide information on environmental matters?",
+    "question_text": "Does the website provide information on environmental matters?",
+    "scoring_guide": "Assessors should check if the MGP provides information related to environmental matters (e.g. information about reduction, recycling and reuse of waste; information about how to reduce greenhouse gas emissions)\n\nMark should be \"yes\" if information  is available; otherwise mark should be \"no\".",
+    "category": "Content",
+    "max_score": 1,
+    "binary_scoring": true
+  },
+  {
+    "order_index": 23,
+    "indicator_code": "#228",
+    "raw_question": "#228 Does the website provide information on educational matters?",
+    "question_text": "Does the website provide information on educational matters?",
+    "scoring_guide": "Assessors should check if the MGP provides information related to educational matters (e.g. information about early childhood development, care and pre-primary education).\n\nMark should be \"yes\" if information  is available; otherwise mark should be \"no\".",
+    "category": "Content",
+    "max_score": 1,
+    "binary_scoring": true
+  },
+  {
+    "order_index": 24,
+    "indicator_code": "#229",
+    "raw_question": "#229 Does the website provide information on social welfare matters?",
+    "question_text": "Does the website provide information on social welfare matters?",
+    "scoring_guide": "Assessors should check if the MGP provides information related to social welfare matters (e.g. social benefits, information about specific programs/initiatives for specific groups).\n\nMark should be \"yes\" if information is available; otherwise mark should be \"no\".",
+    "category": "Content",
+    "max_score": 1,
+    "binary_scoring": true
+  },
+  {
+    "order_index": 25,
+    "indicator_code": "#230",
+    "raw_question": "#230 Does the website provide information on leisure, culture and sports matters?",
+    "question_text": "Does the website provide information on leisure, culture and sports matters?",
+    "scoring_guide": "Assessors should check if the MGP provides information related to leisure, culture and sports matters (e.g. Sports, activities & fitness; Parks, playgrounds & open spaces; Events and tourism).\n\n\nMark should be \"yes\" if at least one of the examples provided is available; otherwise mark should be \"no\".",
+    "category": "Content",
+    "max_score": 1,
+    "binary_scoring": true
+  },
+  {
+    "order_index": 26,
+    "indicator_code": "#231",
+    "raw_question": "#231 Does the website provide information relevant to vulnerable groups?",
+    "question_text": "Does the website provide information relevant to vulnerable groups?",
+    "scoring_guide": "Assessors should check if the MGP provides information related to vulnerable groups (women, children, youth, persons with disabilities, older persons, indigenous peoples, people living in poverty etc.)\n\nMark should be \"yes\" if information is available; otherwise mark should be \"no\".",
+    "category": "Content",
+    "max_score": 1,
+    "binary_scoring": true
+  },
+  {
+    "order_index": 27,
+    "indicator_code": "#232",
+    "raw_question": "#232 Does the website provide information on justice matters?",
+    "question_text": "Does the website provide information on justice matters?",
+    "scoring_guide": "Assessors should check if the MGP provides information related to justice matters. Examples: Challenge a ticket, Request for Parking Fine Objection, Appeal municipal taxes, Municipal taxes: contesting assessment, intermediation\n\nMark should be \"yes\" if information is available; otherwise mark should be \"no\".",
+    "category": "Content",
+    "max_score": 1,
+    "binary_scoring": true
+  },
+  {
+    "order_index": 28,
+    "indicator_code": "#233",
+    "raw_question": "#233 Does the website provide information on labor matters?",
+    "question_text": "Does the website provide information on labor matters?",
+    "scoring_guide": "Assessors should check if the MGP provides information related to labor matters (also termed as employement or work)  (e.g. Jobs and training; Skills; Unemployment benefits)\n\nMark should be \"yes\" if information is available; otherwise mark should be \"no\".",
+    "category": "Content",
+    "max_score": 1,
+    "binary_scoring": true
+  },
+  {
+    "order_index": 29,
+    "indicator_code": "#234",
+    "raw_question": "#234 Is there a privacy policy or statement available on the MGP?",
+    "question_text": "Is there a privacy policy or statement available on the MGP?",
+    "scoring_guide": "This policy or statement is often found in the footer or home page either explicitly stated or in a related link.\n\nMark should be \"yes\" if policy or statement is available; otherwise mark should be \"no\".",
+    "category": "E-Government Literacy",
+    "max_score": 1,
+    "binary_scoring": true
+  },
+  {
+    "order_index": 30,
+    "indicator_code": "#235",
+    "raw_question": "#235 Is there an Open Government data policy available online?",
+    "question_text": "Is there an Open Government data policy available online?",
+    "scoring_guide": "One of the tools used to increase transparency and participation is Open Government Data (OGD), which can be defined as government information proactively disclosed and made available online for everyone’s access, reuse and redistribution without restriction.\n\nMark should be \"yes\" if a policy for OGD is available on the MGP; otherwise mark should be \"no\".",
+    "category": "Institutional Framework",
+    "max_score": 1,
+    "binary_scoring": true
+  },
+  {
+    "order_index": 31,
+    "indicator_code": "#236",
+    "raw_question": "#236 Does MGP provide open data?",
+    "question_text": "Does MGP provide open data?",
+    "scoring_guide": "Check for open data provision.\n\nMark should be \"yes\" if municipality data (datasets) is available in open formats on the MGP or through the MGP; otherwise mark should be \"no\".",
+    "category": "Content",
+    "max_score": 1,
+    "binary_scoring": true
+  },
+  {
+    "order_index": 32,
+    "indicator_code": "#237",
+    "raw_question": "#237 Does the MGP provide relevant metadata for the related open data?",
+    "question_text": "Does the MGP provide relevant metadata for the related open data?",
+    "scoring_guide": "Check if the MGP provides description, date, author and other relevant information about each open data file.\n\nMark should be \"yes\" if metadata is available; otherwise mark should be \"no\".",
+    "category": "E-Government Literacy",
+    "max_score": 1,
+    "binary_scoring": true
+  },
+  {
+    "order_index": 33,
+    "indicator_code": "#238",
+    "raw_question": "#238 Does the portal provide any indication of the existence of smart city initiatives or efforts in the municipality?",
+    "question_text": "Does the portal provide any indication of the existence of smart city initiatives or efforts in the municipality?",
+    "scoring_guide": "Assessors should try to find out evidences on the MGP about the existence of smart cities initiatives or efforts. Evidences may be: (i) explicit annoucements of smart cities initiatives, projects or services; (ii) the existence of a smart city strategy document or smart city plans; (iii) the availability of smart services to citizens.\n\nMark for this indicator should be \"yes\" if there is some evidence; otherwise the mark should be \"no\".",
+    "category": "Content",
+    "max_score": 1,
+    "binary_scoring": true
+  },
+  {
+    "order_index": 34,
+    "indicator_code": "#239",
+    "raw_question": "#239 Does the MGP provide any indication of use (or intention to use) of emergent technologies (block chain, artificial intelligence, IoT, etc.) by the municipality?",
+    "question_text": "Does the MGP provide any indication of use (or intention to use) of emergent technologies (block chain, artificial intelligence, IoT, etc.) by the municipality?",
+    "scoring_guide": "Assessors should try to find any evidence of municipality's use of any emergent technology (e.g. block chain, artificial intelligence, IoT, etc.). Check the existence of services and applications that use those technologies (e.g. applications in waste management, parking, transportation, lighting) \n\nMark should be \"yes\" if there is on the MGP some evidence of current use, or planned effort to use, of emergent technologies; if the information can be found externally but is not linked in the MGP mark should be \"no\".",
+    "category": "Content",
+    "max_score": 1,
+    "binary_scoring": true
+  },
+  {
+    "order_index": 35,
+    "indicator_code": "#240",
+    "raw_question": "#240 Is a 'Help' feature or 'Frequently Asked Questions (FAQs)' section available on MGP?",
+    "question_text": "Is a 'Help' feature or 'Frequently Asked Questions (FAQs)' section available on MGP?",
+    "scoring_guide": "This feature is intended to help the user navigate the site and find information and/or provide the user with an extensive knowledge base of commonly asked questions that users pose in their search for information. \n\nMark should be \"yes\" if there is any feature that presents frequently asked questions either with or without mentioning \"FAQ\" or \"Help\"; otherwise mark should be \"no\". For example, the NYC portal lists FAQs such as \"Look up service requests\".\n\n[We do not want to punish cities if they don't have a FAQ but if help is there. ]",
+    "category": "E-Government Literacy",
+    "max_score": 1,
+    "binary_scoring": true
+  },
+  {
+    "order_index": 36,
+    "indicator_code": "#241",
+    "raw_question": "#241 Does the MGP offer guidance or tutorials to citizens in understanding and using online services?, e.g. Help-Link?",
+    "question_text": "Does the MGP offer guidance or tutorials to citizens in understanding and using online services?, e.g. Help-Link?",
+    "scoring_guide": "Look for training manuals and/or tutorials aimed at helping users to better understand how to access and use online services.\n\nMark should be \"yes\" if guidance or tutorials are available; otherwise mark should be \"no\".",
+    "category": "E-Government Literacy",
+    "max_score": 1,
+    "binary_scoring": true
+  },
+  {
+    "order_index": 37,
+    "indicator_code": "#242",
+    "raw_question": "#242 Does the MGP provide links to any local/regional/national government agencies?",
+    "question_text": "Does the MGP provide links to any local/regional/national government agencies?",
+    "scoring_guide": "Assessors should check for relative links. \n\nMark should be \"yes\" if there are links; otherwise the mark should be \"no\".",
+    "category": "Institutional Framework",
+    "max_score": 1,
+    "binary_scoring": true
+  },
+  {
+    "order_index": 38,
+    "indicator_code": "#243",
+    "raw_question": "#243 Does the MGP provide data on progress on SDGs in the city?",
+    "question_text": "Does the MGP provide data on progress on SDGs in the city?",
+    "scoring_guide": "Assessors should check for the existence of quantitative data related to SDGs achievement in the municipality. Data can be provided in any format (statistical information, tables, graphs, studies). Indicative SDGs topics include: end poverty, zero hunger, good health and wellbeing, education, gender equality, clean water and sanitation, clean energy, decent work and economic growth, innovation and infrastructure, reduced inequalities, sustainable cities and communities, responsible consumption and production, climate, life below water, life below land, peace justice and strong institutions, partnerships) \n\nMark should be \"yes\" if statistical information is available and is mentioned to be related to the UN SDGs achievement, such as a Voluntary Local Review: https://www.nyc.gov/site/international/programs/voluntary-local-review.page ; otherwise mark should be \"no\".",
+    "category": "Content",
+    "max_score": 1,
+    "binary_scoring": true
+  },
+  {
+    "order_index": 39,
+    "indicator_code": "#245",
+    "raw_question": "#245 Is there any kind of authentication required to access online services and restricted access areas on the MGP (e.g. digital ID; login and password; mobile key)?",
+    "question_text": "Is there any kind of authentication required to access online services and restricted access areas on the MGP (e.g. digital ID; login and password; mobile key)?",
+    "scoring_guide": "Authentication is often used to offer personalized online/mobile services to the user. Try to find evidence that user's identity has to be verified when getting online or mobile -services. It is also referred as \"e-ID\" in some countries.\n\nMark should be \"yes\" if there is some kind of citizen authentication mechanism in place; otherwise the mark should be \"no\".",
+    "category": "E-Government Literacy",
+    "max_score": 1,
+    "binary_scoring": true
+  },
+  {
+    "order_index": 40,
+    "indicator_code": "#246",
+    "raw_question": "#246 Can a person and/or business access his/her own data (that local government has on record)?",
+    "question_text": "Can a person and/or business access his/her own data (that local government has on record)?",
+    "scoring_guide": "Assessors should check if a person (citizen) has the possibility to access and view his/her own data on the MGP, such as (but not limited to) data on social security, vehicle registration, etc. \n\nMark should be \"yes\" if service is available; otherwise the mark should be \"no\".",
+    "category": "Services",
+    "max_score": 1,
+    "binary_scoring": true
+  },
+  {
+    "order_index": 41,
+    "indicator_code": "#247",
+    "raw_question": "#247 Can a person and/or business to modify his/her own data (that local government has on record)?",
+    "question_text": "Can a person and/or business to modify his/her own data (that local government has on record)?",
+    "scoring_guide": "Assessors should check if a person (citizen) has the possibility to modify part of his/her own data on the MGP.\n\nMark should be \"yes\" if service is available; otherwise the mark should be \"no\".",
+    "category": "Services",
+    "max_score": 1,
+    "binary_scoring": true
+  },
+  {
+    "order_index": 42,
+    "indicator_code": "#250",
+    "raw_question": "#250 Does the municipality respond to a question sent by email / online form in less than 3 business days?",
+    "question_text": "Does the municipality respond to a question sent by email / online form in less than 3 business days?",
+    "scoring_guide": "The assessment of this indicator requires that an email is sent to the municipality and a reasonable response is received within 3 business days:\n\nSubject: Accessible Parking Permit | Request for Information\nMessage:\n\nDear [Municipality Name],\n\nI hope this email finds you well. I am writing to inquire about the process for obtaining an accessible parking permit in [City/Town Name]. As an individual with mobility limitations, I require an accessible parking permit and would appreciate guidance on the application procedure.\n\nCould you kindly provide the following information?\n\nEligibility criteria for obtaining an accessible parking permit.\nRequired documents or medical certification.\nAny associated fees.\nWhere to submit the completed application and supporting documents.\nEstimated processing time for the application.\n \nI am eager to ensure compliance with regulations and appreciate your assistance in facilitating the application process. Thank you for your attention to this matter. I look forward to your prompt response.\n\nBest regards,\n\nMark should be \"yes\", if, when assessor completes all the assessment exercise, a reply has already been sent by the municipality; if the assessor has not received a reply within 3 business days or even could not retrieved a way to contact the municipality, mark should be no.",
+    "category": "Services",
+    "max_score": 1,
+    "binary_scoring": true
+  },
+  {
+    "order_index": 43,
+    "indicator_code": "#252",
+    "raw_question": "#252 Does the municipality provide a useful answer to the above question (#250)?",
+    "question_text": "Does the municipality provide a useful answer to the above question (#250)?",
+    "scoring_guide": "Mark should be \"yes\", if the municipality's reply provides useful information for the sent question; otherwise mark should be \"no\".\n\nIf no reply has been received until the moment when asssessor finishes his/her assessement, mark should be left empty (note: if meanwhile a reply is received, we will contact the assessor to ask his/her help to validate the usefulness of the reply).",
+    "category": "Services",
+    "max_score": 1,
+    "binary_scoring": true
+  },
+  {
+    "order_index": 44,
+    "indicator_code": "#253",
+    "raw_question": "#253 Can users make declarations to the municipality police online?",
+    "question_text": "Can users make declarations to the municipality police online?",
+    "scoring_guide": "\"Assessors should check if users can contact the municipality police online (e.g. declaring a theft).\n\nMark should be \"yes\" if service is available; otherwise the mark should be \"no\".",
+    "category": "Services",
+    "max_score": 1,
+    "binary_scoring": true
+  },
+  {
+    "order_index": 45,
+    "indicator_code": "#254",
+    "raw_question": "#254 Can users apply for drivers' licenses online?",
+    "question_text": "Can users apply for drivers' licenses online?",
+    "scoring_guide": "\"Assessors should check if users can apply for a driver's license online through the MGP or an external website the MGP provides a link to.\n\nMark should be \"\"yes\"\" if service is available; otherwise the mark should be \"\"no\"\".\"",
+    "category": "Services",
+    "max_score": 1,
+    "binary_scoring": true
+  },
+  {
+    "order_index": 46,
+    "indicator_code": "#255",
+    "raw_question": "#255 Can users apply for building permits online?",
+    "question_text": "Can users apply for building permits online?",
+    "scoring_guide": "\"Assessors should check if users can apply for a building permit online through the MGP or an external website the MGP provides a link to.\n\nMark should be \"\"yes\"\" if service is available; otherwise the mark should be \"\"no\"\".\"",
+    "category": "Services",
+    "max_score": 1,
+    "binary_scoring": true
+  },
+  {
+    "order_index": 47,
+    "indicator_code": "#256",
+    "raw_question": "#256 Can users apply for environment-related permits online?",
+    "question_text": "Can users apply for environment-related permits online?",
+    "scoring_guide": "Assessors should check if users can apply for an environment-related permit online through the MGP or an external website the MGP provides a link to.\n\nMark should be \"yes\" if service is available; otherwise the mark should be \"no\".",
+    "category": "Services",
+    "max_score": 1,
+    "binary_scoring": true
+  },
+  {
+    "order_index": 48,
+    "indicator_code": "#257",
+    "raw_question": "#257 Can users apply for business licenses online?",
+    "question_text": "Can users apply for business licenses online?",
+    "scoring_guide": "Assessors should check if users can apply for a business license online through the MGP or an external website the MGP provides a link to.\n\nMark should be \"yes\" if service is available; otherwise the mark should be \"no\".",
+    "category": "Services",
+    "max_score": 1,
+    "binary_scoring": true
+  },
+  {
+    "order_index": 49,
+    "indicator_code": "#258",
+    "raw_question": "#258 Can users apply for residency permits online?",
+    "question_text": "Can users apply for residency permits online?",
+    "scoring_guide": "Assessors should check if users can apply for residentship/ permit to stay online through the MGP or an external website the MGP provides a link to.\n\nMark should be \"yes\" if service is available; otherwise the mark should be \"no\".",
+    "category": "Services",
+    "max_score": 1,
+    "binary_scoring": true
+  },
+  {
+    "order_index": 50,
+    "indicator_code": "#259",
+    "raw_question": "#259 Can users apply for birth certificates online?",
+    "question_text": "Can users apply for birth certificates online?",
+    "scoring_guide": "Assessors should check if users can apply for a birth certificate online through the MGP or an external website the MGP provides a link to.\n\nMark should be \"yes\" if service is available; otherwise the mark should be \"no\".",
+    "category": "Services",
+    "max_score": 1,
+    "binary_scoring": true
+  },
+  {
+    "order_index": 51,
+    "indicator_code": "#260",
+    "raw_question": "#260 Can users apply for death certificates online?",
+    "question_text": "Can users apply for death certificates online?",
+    "scoring_guide": "Assessors should check if users can apply for a death certificate online through the MGP or an external website the MGP provides a link to.\n\nMark should be \"yes\" if service is available; otherwise the mark should be \"no\".",
+    "category": "Services",
+    "max_score": 1,
+    "binary_scoring": true
+  },
+  {
+    "order_index": 52,
+    "indicator_code": "#261",
+    "raw_question": "#261 Can users apply for marriage certificates online?",
+    "question_text": "Can users apply for marriage certificates online?",
+    "scoring_guide": "Assessors should check if users can apply for a marriage certificate online through the MGP or an external website the MGP provides a link to.\n\nMark should be \"yes\" if service is available; otherwise the mark should be \"no\".",
+    "category": "Services",
+    "max_score": 1,
+    "binary_scoring": true
+  },
+  {
+    "order_index": 53,
+    "indicator_code": "#262",
+    "raw_question": "#262 Can users notify the government of moving/changing their address online?",
+    "question_text": "Can users notify the government of moving/changing their address online?",
+    "scoring_guide": "Assessors should check if users can inform online the municipality about a moving/changing of address through the MGP or an external website the MGP provides a link to.\n\nMark should be \"yes\" if service is available; otherwise the mark should be \"no\".",
+    "category": "Services",
+    "max_score": 1,
+    "binary_scoring": true
+  },
+  {
+    "order_index": 54,
+    "indicator_code": "#263",
+    "raw_question": "#263 Can users apply for land title registration online?",
+    "question_text": "Can users apply for land title registration online?",
+    "scoring_guide": "Assessors should check if users can apply for land title registration online through the MGP or an external website the MGP provides a link to.\n\nMark should be \"yes\" if service is available; otherwise the mark should be \"no\".",
+    "category": "Services",
+    "max_score": 1,
+    "binary_scoring": true
+  },
+  {
+    "order_index": 55,
+    "indicator_code": "#264",
+    "raw_question": "#264 Can users register vehicles (car, truck, motorcycle, and others) online?",
+    "question_text": "Can users register vehicles (car, truck, motorcycle, and others) online?",
+    "scoring_guide": "Assessors should check if users can register for a vehicle online through the MGP or an external website the MGP provides a link to.\n\nMark should be \"yes\" if service is available; otherwise the mark should be \"no\".",
+    "category": "Services",
+    "max_score": 1,
+    "binary_scoring": true
+  },
+  {
+    "order_index": 56,
+    "indicator_code": "#265",
+    "raw_question": "#265 Does the government provide an e-procurement platform for bidding processes/submission of tenders?",
+    "question_text": "Does the government provide an e-procurement platform for bidding processes/submission of tenders?",
+    "scoring_guide": "Assessors should check if the municipality provides an electronic procurement platform to allow procurement processes online.\n\nMark should be \"yes\" if service is available; otherwise the mark should be \"no\".",
+    "category": "Services",
+    "max_score": 1,
+    "binary_scoring": true
+  },
+  {
+    "order_index": 57,
+    "indicator_code": "#266",
+    "raw_question": "#266 Can users apply for local government vacancy positions online?",
+    "question_text": "Can users apply for local government vacancy positions online?",
+    "scoring_guide": "Assessors should check for the provision of this service. This is only for local government jobs that we are assessing. \n\nMark should be \"yes\" if service is available; otherwise the mark should be \"no\".",
+    "category": "Services",
+    "max_score": 1,
+    "binary_scoring": true
+  },
+  {
+    "order_index": 58,
+    "indicator_code": "#267",
+    "raw_question": "#267 Can users report any form of discrimination (e.g. ethnicity, age, or gender) online?",
+    "question_text": "Can users report any form of discrimination (e.g. ethnicity, age, or gender) online?",
+    "scoring_guide": "Assessors should check if users can contact the municipality online (e.g. declaring a question, concern or complaint regarding discrimination). Please see here for an example  https://portal.311.nyc.gov/article/?kanumber=KA-01783\nhttps://www.nyc.gov/site/cchr/about/report-discrimination.page\n\nMark should be \"yes\" if service is available; otherwise the mark should be \"no\".",
+    "category": "Services",
+    "max_score": 1,
+    "binary_scoring": true
+  },
+  {
+    "order_index": 59,
+    "indicator_code": "#268",
+    "raw_question": "#268 Can a person and/or business file tax online?",
+    "question_text": "Can a person and/or business file tax online?",
+    "scoring_guide": "Assessors should check if there are electronic filing options available for taxes and relative forms that businesses are required to file, such as excise and employment taxes and various information returns.\n\nSee as an example for businesses https://nyc-business.nyc.gov/nycbusiness/\n\nMark should be \"yes\" if service is available; otherwise the mark should be \"no\".",
+    "category": "Services",
+    "max_score": 1,
+    "binary_scoring": true
+  },
+  {
+    "order_index": 60,
+    "indicator_code": "#269a",
+    "raw_question": "#269a Can users pay online for services i.e. permits, driver's license?",
+    "question_text": "Can users pay online for services i.e. permits, driver's license?",
+    "scoring_guide": "Assessors should check if there is the possibility to pay online expenses related to any service provided by the government and/or fine.\n\nMark should be \"yes\" if service is available; otherwise the mark should be \"no\".",
+    "category": "Services",
+    "max_score": 1,
+    "binary_scoring": true
+  },
+  {
+    "order_index": 61,
+    "indicator_code": "#269b",
+    "raw_question": "#269b Can users pay online for fines i.e. traffic tickets?",
+    "question_text": "Can users pay online for fines i.e. traffic tickets?",
+    "scoring_guide": "This covers real-time interaction through a person via different channels \"click to chat\", webchat, WeChat, \nWhatsapp, text messaging, chatbots, and other live support functions",
+    "category": "Services",
+    "max_score": 1,
+    "binary_scoring": true
+  },
+  {
+    "order_index": 62,
+    "indicator_code": "#270a",
+    "raw_question": "#270a Is there a \"live chat\" support functionality with a person?",
+    "question_text": "Is there a \"live chat\" support functionality with a person?",
+    "scoring_guide": "Score: 0-for NO  1-if Ai enabled chatbot functionality is available\n2: If it supports Generative AI",
+    "category": "E-Government Literacy",
+    "max_score": 1,
+    "binary_scoring": true
+  },
+  {
+    "order_index": 63,
+    "indicator_code": "#270b",
+    "raw_question": "#270b Does the portal(s) offer AI-enabled chat-bot functionality?",
+    "question_text": "Does the portal(s) offer AI-enabled chat-bot functionality?",
+    "scoring_guide": "Assessors should check if there is a section on the MGP specifically for complaints/doubts/feedback, such as, for example a \"leave feedback\" feature asking for comments on the websites or the services. \"Contact the Mayor\" feature if exists can count. \n\nMark should be \"yes\" if there is the possibility to send a complaint/doubt/feedback to the municipality; otherwise the mark should be \"no\".",
+    "category": "Participation",
+    "max_score": 1,
+    "binary_scoring": true
+  },
+  {
+    "order_index": 64,
+    "indicator_code": "#271",
+    "raw_question": "#271 Can a person send a complaint/doubt/feedback to the municipality?",
+    "question_text": "Can a person send a complaint/doubt/feedback to the municipality?",
+    "scoring_guide": "Possible tools include: online fora, social media, online polls, online voting tools, online petition tools, chats, blogs.\nAssessors should check if they find any of these tools available on the MGP or any evidence of their use by the municipality to engage citizens in deliberative and decision processes.\n\nMark should be \"yes\" if service is available on the MGP; otherwise mark should be \"no\".",
+    "category": "Participation",
+    "max_score": 1,
+    "binary_scoring": true
+  },
+  {
+    "order_index": 65,
+    "indicator_code": "#272",
+    "raw_question": "#272 Are there any online tools available on the MGP to collect public opinion from citizens to inform policy deliberation processes?",
+    "question_text": "Are there any online tools available on the MGP to collect public opinion from citizens to inform policy deliberation processes?",
+    "scoring_guide": "Assessors should check whether the Municipal Government Portal (MGP) provides online deliberation tools that allow citizens to express opinions and contribute to policy or decision-making processes, such as online forums, consultations, polls, e-petitions, online voting, or moderated social media discussions.\n\nMark should be \"yes\" if at least one functional deliberation tool is available on or linked from the MGP.\n\nMark should be \"no\" if the portal only provides complaints, contact forms, service requests, or one-way information without opportunities for public deliberation",
+    "category": "Participation",
+    "max_score": 1,
+    "binary_scoring": true
+  },
+  {
+    "order_index": 66,
+    "indicator_code": "#273",
+    "raw_question": "#273 Does the portal have any social networking feature(s)?",
+    "question_text": "Does the portal have any social networking feature(s)?",
+    "scoring_guide": "Assessors should look for different social networks (e.g. Facebook, Twitter, Youtube, Flickr, etc.)\n\nMark should be \"yes\" if any social network is available; otherwise the mark should be \"no\".",
+    "category": "Participation",
+    "max_score": 1,
+    "binary_scoring": true
+  },
+  {
+    "order_index": 67,
+    "indicator_code": "#274",
+    "raw_question": "#274 Does the portal provide participation possibility to the user regarding reporting of occurrences in public areas/spaces?",
+    "question_text": "Does the portal provide participation possibility to the user regarding reporting of occurrences in public areas/spaces?",
+    "scoring_guide": "These initiatives are typically known as \"My street\"/\"My city\". These are specific initiatives created by the local authority for citizens reporting about some occurrences (e.g. a hole in the street; a lamp not working) in a public space.\n\nMark should be \"yes\" if there is any specific initiative of this kind; otherwise the mark should be \"no\".",
+    "category": "Participation",
+    "max_score": 1,
+    "binary_scoring": true
+  },
+  {
+    "order_index": 68,
+    "indicator_code": "#275",
+    "raw_question": "#275 Does the portal provide participation possibility to the user regarding participatory budgeting?",
+    "question_text": "Does the portal provide participation possibility to the user regarding participatory budgeting?",
+    "scoring_guide": "Many municipalities around the world are starting to engage their citizens in the discussion of the municipality's budget. These kind of initiatives are known as \"participatory budgeting\".\n\nAssessors should try to find on the MGP some evidence of the existence of a \"participatory budgeting\" initiative offered by the municipality for citizens’ participation.\n\nMark should be \"yes\" if there is a \"participatory budget\" initiative running at the municipality or if there is any evidence of the existence of such initiative either in the recent past (up to last 5 years) or in the near future; otherwise the mark should be \"no\".",
+    "category": "Participation",
+    "max_score": 1,
+    "binary_scoring": true
+  },
+  {
+    "order_index": 69,
+    "indicator_code": "#276",
+    "raw_question": "#276 Does the portal provide participation possibility to the user regarding the revision process of the territorial organization (management of the land, converting an area to a park) of the municipality?",
+    "question_text": "Does the portal provide participation possibility to the user regarding the revision process of the territorial organization (management of the land, converting an area to a park) of the municipality?",
+    "scoring_guide": "Many municipalities around the world are starting to engage their citizens in the processes of revising/restruturing/adjusting the way the municipality's land/territory is organized (this is also typically know as the \"Municipality's territorial master plan\").\n\nAssessors should check is there is on the MGP a specific initiative to allow citizen's participation in the territorial revision process.\n\nMark should be \"yes\" if there is an initiative of this kind running at the municipality or if there is any evidence of the existence of such initiative either in the recent past or in the near future; otherwise the mark should be \"no\".",
+    "category": "Participation",
+    "max_score": 1,
+    "binary_scoring": true
+  },
+  {
+    "order_index": 70,
+    "indicator_code": "#277",
+    "raw_question": "#277 Does the government provide information about any upcoming e-participation activities?",
+    "question_text": "Does the government provide information about any upcoming e-participation activities?",
+    "scoring_guide": "E-participation initiatives are initiatives offered by the municipality to engage citizens in discussions, decision-making and policy-making processes.\nAssessors should search for an announcement(s), or a calendar, of upcoming online consultation, voting forums, surveys, polls, etc.\n\nMark should be \"yes\" if information is available on the MGP; otherwise mark should be \"no\".",
+    "category": "Participation",
+    "max_score": 1,
+    "binary_scoring": true
+  },
+  {
+    "order_index": 71,
+    "indicator_code": "#278",
+    "raw_question": "#278 Does the government indicate any outcome of e-consultation resulted in a new policy decision/regulation/service?",
+    "question_text": "Does the government indicate any outcome of e-consultation resulted in a new policy decision/regulation/service?",
+    "scoring_guide": "For this question, assessors should try to look for an actual outcome of online (public) consultation that resulted in a confirmation in policy decision, regulation or service. The outcome can be summary reports, presentation slides, or article updates according to recorded public engagement activities. See example for published policy outcome for e-consultation on NYC's SoHo/NoHo Neighborhood Plan: https://www.nyc.gov/site/planning/plans/soho-noho/soho-noho-overview.page. \n\nMark should be \"yes\" if information is available on the MGP; otherwise mark should be \"no\".",
+    "category": "Participation",
+    "max_score": 1,
+    "binary_scoring": true
+  },
+  {
+    "order_index": 72,
+    "indicator_code": "#279",
+    "raw_question": "#279 Does the portal provide e-voting service to support decision-making in local government ?",
+    "question_text": "Does the portal provide e-voting service to support decision-making in local government ?",
+    "scoring_guide": "For this question, assessors should try to look for an actual electronic voting tool/process applied to any decision making process\nMark should be \"yes\" if service is available on the MGP; otherwise mark should be \"no\".",
+    "category": "Participation",
+    "max_score": 1,
+    "binary_scoring": true
+  },
+  {
+    "order_index": 73,
+    "indicator_code": "#280",
+    "raw_question": "#280 Does the MGP provide information on the public meetings of the municipality council?",
+    "question_text": "Does the MGP provide information on the public meetings of the municipality council?",
+    "scoring_guide": "Assessors should search for an announcement(s) or a calendar, of upcoming and/or past public meeting of the municipality council or for minutes of any previous meetings.\n\nMark should be \"yes\" if information is available on the MGP; otherwise mark should be \"no\".",
+    "category": "Participation",
+    "max_score": 1,
+    "binary_scoring": true
+  },
+  {
+    "order_index": 74,
+    "indicator_code": "#281",
+    "raw_question": "#281 Is there a Municipality Government Portal (ΜGP)?",
+    "question_text": "Is there a Municipality Government Portal (ΜGP)?",
+    "scoring_guide": "\"Assessors should check the existence of an offical city government provided website, the latter can be identified by the following: i) the domain name with the abbreviations for government (i.e.: gov; gob etc.) and for the city or country, ii) at the bottom of the page, the copyright (©) should mention the name of the city for that portal, e.g.: \"\"Copyright © ... City. All Rights Reserved.\"\"\n\nMark should be \"\"yes\"\" if there is an MGP; otherwise the mark should be \"\"no\"\".\"",
+    "category": "Technical",
+    "max_score": 1,
+    "binary_scoring": true
+  },
+  {
+    "order_index": 75,
+    "indicator_code": "#282",
+    "raw_question": "#282 Does the portal provide information about and/or services about public transportation (e.g. timetables, route maps, information about fees and payment)?",
+    "question_text": "Does the portal provide information about and/or services about public transportation (e.g. timetables, route maps, information about fees and payment)?",
+    "scoring_guide": "Assessors should check for any material relating to public transportation services or information (e.g. timetables, route maps, information about fees and payment) or if the MGP directs users to a link of a dedicated public transportation portal.\n\nMark should be \"yes\" if information is available on the MGP; otherwise mark should be \"no\".",
+    "category": "Services",
+    "max_score": 1,
+    "binary_scoring": true
+  },
+  {
+    "order_index": 76,
+    "indicator_code": "#283",
+    "raw_question": "#283 Is there information on available mobile phone APPs (any kind) on the MGP?",
+    "question_text": "Is there information on available mobile phone APPs (any kind) on the MGP?",
+    "scoring_guide": "Assessors should check for the existence of mobile phone applications fulfilling/complementing a government related duty. \n\nMark should be \"yes\" if information is available on the MGP; otherwise mark should be \"no\".",
+    "category": "Services",
+    "max_score": 1,
+    "binary_scoring": true
+  },
+  {
+    "order_index": 77,
+    "indicator_code": "#284",
+    "raw_question": "#284 Does the MGP provide information about reduction, recycling, and reuse of waste?",
+    "question_text": "Does the MGP provide information about reduction, recycling, and reuse of waste?",
+    "scoring_guide": "Assessors should check if the MGP provides information related to waste reduction, recycling and reuse. This can usually be found under an 'Environment and/or Green Spaces' or 'Living in ...' section. In these sections, Municipalities will provide information on how/where people can proceed for the reduction, recycling or reuse of waste. \n\nMark should be \"yes\" if information is available on the MGP; otherwise mark should be \"no\".",
+    "category": "Services",
+    "max_score": 1,
+    "binary_scoring": true
+  },
+  {
+    "order_index": 78,
+    "indicator_code": "#285",
+    "raw_question": "#285 Does the MGP provide information or online platforms about road safety?",
+    "question_text": "Does the MGP provide information or online platforms about road safety?",
+    "scoring_guide": "Assessors should check if the MGP provides information related to road matters. Examples: Report a Road Safety Issue, Road Traffic Collision Statistics, Road Improvement Schemes, Road safety advice (for schools and parents),  Roadworks, closures and diversions\n\nMark should be \"yes\" if information is available on the MGP; otherwise mark should be \"no\".",
+    "category": "Content",
+    "max_score": 1,
+    "binary_scoring": true
+  },
+  {
+    "order_index": 79,
+    "indicator_code": "#286",
+    "raw_question": "#286 Can users pay online for water utility?",
+    "question_text": "Can users pay online for water utility?",
+    "scoring_guide": "Assessors should check if there is the possibility to pay online expenses related to water utility, either directly on the municipality website or through the indication of a link to an external portal where the payment can be made.\n\nMark should be \"yes\" if service/information is available on the MGP; otherwise mark should be \"no\".",
+    "category": "Services",
+    "max_score": 1,
+    "binary_scoring": true
+  },
+  {
+    "order_index": 80,
+    "indicator_code": "#287",
+    "raw_question": "#287 Can users pay online for energy (electricity/gas) utility?",
+    "question_text": "Can users pay online for energy (electricity/gas) utility?",
+    "scoring_guide": "Assessors should check if there is the possibility to pay online expenses related to energy (electricity/gas) utility, either directly on the municipality website or through the indication of a link to an external portal where the payment can be made.\n\nMark should be \"yes\" if service/ information is available on the MGP; otherwise mark should be \"no\".",
+    "category": "Services",
+    "max_score": 1,
+    "binary_scoring": true
+  },
+  {
+    "order_index": 81,
+    "indicator_code": "#288",
+    "raw_question": "#288 Is there information on the MGP about a helpdesk call number for supporting people that face difficulties in executing their services online or through any digital channel?",
+    "question_text": "Is there information on the MGP about a helpdesk call number for supporting people that face difficulties in executing their services online or through any digital channel?",
+    "scoring_guide": "Assessors should check if the MGP provides a helpdesk call number that gives support to people facing issues for the execution of online services.\n\nMark should be \"yes\" if information is available; otherwise the mark should be \"no\".",
+    "category": "Content",
+    "max_score": 1,
+    "binary_scoring": true
+  },
+  {
+    "order_index": 82,
+    "indicator_code": "#290",
+    "raw_question": "#290 Is there a specific local government portal or a dedicated section addressing emergencies and disasters i.e. flooding, public safety issues, COVID-19 pandemic?",
+    "question_text": "Is there a specific local government portal or a dedicated section addressing emergencies and disasters i.e. flooding, public safety issues, COVID-19 pandemic?",
+    "scoring_guide": "Assessors should check on the MGP for evidence of a specific local government portal or a dedicated section addressing the emergencies and disasters. \n\nMark for this indicator should be \"yes\" if there is some evidence; otherwise the mark should be \"no\".",
+    "category": "Content",
+    "max_score": 1,
+    "binary_scoring": true
+  },
+  {
+    "order_index": 83,
+    "indicator_code": "#291",
+    "raw_question": "#291 Does the website provide information about policies related to air pollution?",
+    "question_text": "Does the website provide information about policies related to air pollution?",
+    "scoring_guide": "Assessors should check on the MGP or an external link the MGP provides for evidence of information relating to the city's policy statements or measures on air pollution.\n\nMark should be \"yes\" if the information is available;\notherwise the mark should be \"no\".",
+    "category": "Content",
+    "max_score": 1,
+    "binary_scoring": true
+  },
+  {
+    "order_index": 84,
+    "indicator_code": "#292",
+    "raw_question": "#292 Does the website provide indicators such as data, real-time data, and statistics related to air pollution?",
+    "question_text": "Does the website provide indicators such as data, real-time data, and statistics related to air pollution?",
+    "scoring_guide": "Assessors should check on the MGP for evidence of a specific measurement of air pollution, such as metrics, graphs, data, etc. \n\nMark should be \"yes\" if the information is available;\notherwise the mark should be \"no\".",
+    "category": "Content",
+    "max_score": 1,
+    "binary_scoring": true
+  },
+  {
+    "order_index": 85,
+    "indicator_code": "#293",
+    "raw_question": "#293 Does the MGP provide mechanisms to measure user satisfaction?",
+    "question_text": "Does the MGP provide mechanisms to measure user satisfaction?",
+    "scoring_guide": "Assessors should check on the MGP for evidence of any mechanism explaining how user satisfaction is measured, such as using polls or questionnaires.\n\nMark should be \"yes\" if the information is available;\notherwise the mark should be \"no\".",
+    "category": "Content",
+    "max_score": 1,
+    "binary_scoring": true
+  },
+  {
+    "order_index": 86,
+    "indicator_code": "#294",
+    "raw_question": "#294 Does the MGP provide data regarding portal user satisfaction?",
+    "question_text": "Does the MGP provide data regarding portal user satisfaction?",
+    "scoring_guide": "Assessors should check on the MGP for data showing a percentage or any statistical indicator pertaining to portal user satisfaction\n\nMark should be \"yes\" if the information is available;\notherwise the mark should be \"no\".",
+    "category": "Content",
+    "max_score": 1,
+    "binary_scoring": true
+  },
+  {
+    "order_index": 87,
+    "indicator_code": "#295",
+    "raw_question": "#295 Does the MGP have a section about upcoming events in the city?",
+    "question_text": "Does the MGP have a section about upcoming events in the city?",
+    "scoring_guide": "Assessors should check on the MGP for data showing a section about upcoming events in the city.\n\nMark should be \"yes\" if the information is available;\notherwise the mark should be \"no\".\n\nThese could be events for residents in the city i.e. https://www.dublincity.ie/events",
+    "category": "Content",
+    "max_score": 1,
+    "binary_scoring": true
+  },
+  {
+    "order_index": 88,
+    "indicator_code": "#296",
+    "raw_question": "#296 Does the MGP provide a news section about the city?",
+    "question_text": "Does the MGP provide a news section about the city?",
+    "scoring_guide": "Assessors should check if the MGP shows a section about news related to municipal policy updates or meaningful stories of citizenry life.\n\nMark should be \"yes\" if the information is available;\notherwise the mark should be \"no\".\n\nThis could be a section that gives a list of current affairs in the city that keep residents updated, such as (local/national) new decisions/policy changes, new plans/programmes for city development, and the city activities/agreements aligned with global affairs. i.e. https://sf.gov/news/all?page=1",
+    "category": "Content",
+    "max_score": 1,
+    "binary_scoring": true
+  },
+  {
+    "order_index": 89,
+    "indicator_code": "#297",
+    "raw_question": "#297 Does the MGP provide services related to homelessness?",
+    "question_text": "Does the MGP provide services related to homelessness?",
+    "scoring_guide": "Assessors should check if the MGP gives information about services available to assist the homeless population.\n\nMark should be \"yes\" if the information is available;\notherwise the mark should be \"no\".\n\nServices and information can cover free meals, emergency accommodation, hygiene and medical care, and volunteer projects. i.e. Geneva, Switzerland: https://www.geneve.ch/fr/themes/social/precarite-abri; Toronto: https://www.toronto.ca/community-people/housing-shelter/",
+    "category": "Services",
+    "max_score": 1,
+    "binary_scoring": true
+  },
+  {
+    "order_index": 90,
+    "indicator_code": "#298",
+    "raw_question": "#298 Does the MGP provide lost and found claims (airport, trains etc) services?",
+    "question_text": "Does the MGP provide lost and found claims (airport, trains etc) services?",
+    "scoring_guide": "Assessors should check if the MGP provides lost and found services for residents or visitors, such as filing police reports or sending inquiry forms to the municipality.\n\nMark should be \"yes\" if the information is available;\notherwise the mark should be \"no\".\n\nA good example here from London police https://www.met.police.uk/ro/report/lp/lost-or-found-property/",
+    "category": "Services",
+    "max_score": 1,
+    "binary_scoring": true
+  },
+  {
+    "order_index": 91,
+    "indicator_code": "#299",
+    "raw_question": "#299 Does the MGP provide online consultation services for available/affordable housing?",
+    "question_text": "Does the MGP provide online consultation services for available/affordable housing?",
+    "scoring_guide": "Assessors should check if the MGP provides online consultation services for available/affordable housing.\n\nMark should be \"yes\" if the information is available;\notherwise the mark should be \"no\".\n\nAn example could be the NYC's\"Housing & Building\" ection: https://portal.311.nyc.gov/kacategory/?id=311-59",
+    "category": "Services",
+    "max_score": 1,
+    "binary_scoring": true
+  },
+  {
+    "order_index": 92,
+    "indicator_code": "#400",
+    "raw_question": "#400 Are online appointment bookings and consultations available through the MGP for healthcare services?",
+    "question_text": "Are online appointment bookings and consultations available through the MGP for healthcare services?",
+    "scoring_guide": "Assessors should review the MGP to determine if users can schedule appointments or conduct consultations online for health-related services. This may include options to book visits with doctors, public health nurses, or other municipal health service providers. Check for user pathways that facilitate booking, confirmation, or virtual consultations.",
+    "category": "Services",
+    "max_score": 1,
+    "binary_scoring": true
+  },
+  {
+    "order_index": 93,
+    "indicator_code": "#401",
+    "raw_question": "#401 Can people pay for public transportation such as for buses, subways, and trains online?",
+    "question_text": "Can people pay for public transportation such as for buses, subways, and trains online?",
+    "scoring_guide": "Assessors should verify if the MGP allows users to pay for public transportation services, including bus fares, subway tickets, and train passes. This may include checking for linked transportation apps, QR code systems, or integrated e-payment solutions accessible through the portal.",
+    "category": "Services",
+    "max_score": 1,
+    "binary_scoring": true
+  },
+  {
+    "order_index": 94,
+    "indicator_code": "#402",
+    "raw_question": "#402 Can businesses apply for temporary event permits, such as street fairs or food festivals, through the municipality portal?",
+    "question_text": "Can businesses apply for temporary event permits, such as street fairs or food festivals, through the municipality portal?",
+    "scoring_guide": "Assessors should examine the portal to confirm whether businesses or event organizers can apply online for temporary use permits or licenses required to host events like street fairs, food festivals, or public gatherings. Look for downloadable forms, digital application workflows, or integrated permit systems.",
+    "category": "Services",
+    "max_score": 1,
+    "binary_scoring": true
+  },
+  {
+    "order_index": 95,
+    "indicator_code": "#403",
+    "raw_question": "#403 Can public spaces, halls, or sports facilities be reserved online?",
+    "question_text": "Can public spaces, halls, or sports facilities be reserved online?",
+    "scoring_guide": "Assessors should determine whether the MGP provides an online booking or reservation system for community spaces such as meeting halls, parks, or sports facilities. Confirm whether users can view availability and complete the booking process digitally.",
+    "category": "Services",
+    "max_score": 1,
+    "binary_scoring": true
+  },
+  {
+    "order_index": 96,
+    "indicator_code": "#404",
+    "raw_question": "#404 Can residents apply for various social welfare programs via the MGP?",
+    "question_text": "Can residents apply for various social welfare programs via the MGP?",
+    "scoring_guide": "Assessors should investigate if the MGP supports online applications for social assistance programs, including housing aid, food support, or unemployment benefits. Look for application portals, eligibility tools, or digital form submissions linked to social welfare services.",
+    "category": "Services",
+    "max_score": 1,
+    "binary_scoring": true
+  },
+  {
+    "order_index": 97,
+    "indicator_code": "#405",
+    "raw_question": "#405 Does the municipality offer a digital dashboard where citizens can track the progress of their submitted applications and service requests?",
+    "question_text": "Does the municipality offer a digital dashboard where citizens can track the progress of their submitted applications and service requests?",
+    "scoring_guide": "Assessors should verify if the portal includes a user-accessible dashboard or status tracker that displays updates for ongoing applications, service requests, or reports. Confirm whether users receive real-time updates, status changes, or completion notices.",
+    "category": "Services",
+    "max_score": 1,
+    "binary_scoring": true
+  },
+  {
+    "order_index": 98,
+    "indicator_code": "#406",
+    "raw_question": "#406 Can residents apply online for parking permits?",
+    "question_text": "Can residents apply online for parking permits?",
+    "scoring_guide": "Assessors should check if the MGP enables residents to apply for different types of parking permits—such as residential, visitor, or disability parking—online. Confirm if there are digital forms, account-based application systems, or payment options.",
+    "category": "Services",
+    "max_score": 1,
+    "binary_scoring": true
+  },
+  {
+    "order_index": 99,
+    "indicator_code": "#407",
+    "raw_question": "#407 Can residents schedule large (or hazardous) waste item pick-ups online?",
+    "question_text": "Can residents schedule large (or hazardous) waste item pick-ups online?",
+    "scoring_guide": "Assessors should assess whether residents can schedule pick-up services for bulky or hazardous waste through the MGP. Look for online scheduling tools, request forms, or guidance on available pickup times and regulations.",
+    "category": "Services",
+    "max_score": 1,
+    "binary_scoring": true
+  },
+  {
+    "order_index": 100,
+    "indicator_code": "#408",
+    "raw_question": "#408 Does the municipality portal provide online access to parking availability information?",
+    "question_text": "Does the municipality portal provide online access to parking availability information?",
+    "scoring_guide": "Assessors should explore whether the portal includes real-time or static parking availability information, either through maps, integrated parking systems, or linked third-party services. Check if users can view current availability, pricing, and location-based data online.",
+    "category": "Content",
+    "max_score": 1,
+    "binary_scoring": true
+  }
+]

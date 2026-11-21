@@ -1,0 +1,154 @@
+import React from 'react';
+import { useAuth } from '../../context/AuthContext';
+import { useLanguage } from '../../context/LanguageContext';
+import {
+  LayoutDashboard,
+  Building2,
+  ClipboardList,
+  HelpCircle,
+  Users,
+  UserCheck,
+  GitMerge,
+  BarChart3,
+  FileSpreadsheet,
+  Settings,
+  CheckCircle2,
+  ArrowRight,
+  ExternalLink,
+  ShieldCheck
+} from 'lucide-react';
+
+interface SidebarProps {
+  currentTab: string;
+  onSelectTab: (tab: string) => void;
+  isOpen: boolean;
+  onClose: () => void;
+}
+
+export const Sidebar: React.FC<SidebarProps> = ({ currentTab, onSelectTab, isOpen, onClose }) => {
+  const { role, user, evaluator } = useAuth();
+  const { t } = useLanguage();
+
+  const adminNavItems = [
+    { id: 'dashboard', label: t('nav.dashboard'), icon: LayoutDashboard },
+    { id: 'municipalities', label: t('nav.municipalities'), icon: Building2, badge: '15' },
+    { id: 'assessments', label: t('nav.assessments'), icon: ClipboardList },
+    { id: 'questions', label: t('nav.questions'), icon: HelpCircle, badge: '100' },
+    { id: 'evaluators', label: t('nav.evaluators'), icon: Users, badge: '12' },
+    { id: 'assignments', label: t('nav.assignments'), icon: UserCheck },
+    { id: 'reviews', label: t('nav.reviews'), icon: GitMerge, badge: 'Reconcile' },
+    { id: 'results', label: t('nav.results'), icon: BarChart3 },
+    { id: 'reports', label: t('nav.reports'), icon: FileSpreadsheet },
+    { id: 'raci_matrix', label: t('nav.raci_matrix'), icon: ShieldCheck },
+    { id: 'settings', label: t('nav.settings'), icon: Settings },
+  ];
+
+  const evaluatorNavItems = [
+    { id: 'my_assignments', label: t('nav.my_assignments'), icon: ClipboardList },
+    { id: 'my_results', label: t('nav.my_results'), icon: BarChart3 },
+    { id: 'questions_reference', label: t('nav.questions'), icon: HelpCircle, badge: '100' },
+    { id: 'raci_matrix', label: t('nav.raci_matrix'), icon: ShieldCheck },
+  ];
+
+  const navItems = role === 'admin' ? adminNavItems : evaluatorNavItems;
+
+  return (
+    <>
+      {/* Mobile Backdrop */}
+      {isOpen && (
+        <div 
+          className="fixed inset-0 z-40 bg-slate-900/50 backdrop-blur-sm lg:hidden"
+          onClick={onClose}
+        />
+      )}
+
+      {/* Sidebar container */}
+      <aside className={`
+        fixed top-0 bottom-0 z-50 w-64 bg-navy-950 text-slate-100 flex flex-col transition-transform duration-200 ease-in-out
+        ${isOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'}
+        rtl:${isOpen ? 'translate-x-0' : 'translate-x-full lg:translate-x-0'}
+        border-r rtl:border-l rtl:border-r-0 border-navy-800 shadow-xl no-print
+      `}>
+        {/* Sidebar Header */}
+        <div className="h-16 flex items-center px-6 bg-navy-900 border-b border-navy-800">
+          <div className="flex items-center space-x-2.5 rtl:space-x-reverse">
+            <div className="p-1.5 rounded-md bg-blue-600 text-white">
+              <Building2 className="w-5 h-5" />
+            </div>
+            <div>
+              <h2 className="text-sm font-bold text-white tracking-wide">
+                LOSI Jordan
+              </h2>
+              <span className="text-[10px] text-teal-400 font-semibold uppercase tracking-wider">
+                UN LOSI Framework
+              </span>
+            </div>
+          </div>
+        </div>
+
+        {/* Current Cycle Badge */}
+        <div className="px-4 py-3 bg-navy-900/60 border-b border-navy-800/80">
+          <div className="flex items-center justify-between text-xs text-slate-300">
+            <span className="text-[11px] text-slate-400 font-medium">Cycle:</span>
+            <span className="font-bold text-teal-300">Jordan 2026</span>
+          </div>
+          <div className="flex items-center justify-between text-xs text-slate-300 mt-1">
+            <span className="text-[11px] text-slate-400 font-medium">Model:</span>
+            <span className="font-mono text-[10px] bg-navy-800 px-1.5 py-0.5 rounded text-slate-300">Binary (0/1)</span>
+          </div>
+        </div>
+
+        {/* Navigation Items */}
+        <nav className="flex-1 px-3 py-4 space-y-1 overflow-y-auto">
+          {navItems.map((item) => {
+            const Icon = item.icon;
+            const isActive = currentTab === item.id;
+            return (
+              <button
+                key={item.id}
+                onClick={() => {
+                  onSelectTab(item.id);
+                  onClose();
+                }}
+                className={`
+                  w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-xs font-semibold transition-all
+                  ${isActive 
+                    ? 'bg-blue-600 text-white shadow-md' 
+                    : 'text-slate-300 hover:bg-navy-800/80 hover:text-white'
+                  }
+                `}
+              >
+                <div className="flex items-center space-x-3 rtl:space-x-reverse">
+                  <Icon className={`w-4 h-4 ${isActive ? 'text-white' : 'text-slate-400'}`} />
+                  <span className="truncate">{item.label}</span>
+                </div>
+                {item.badge && (
+                  <span className={`
+                    text-[10px] font-bold px-1.5 py-0.5 rounded
+                    ${isActive ? 'bg-blue-700 text-white' : 'bg-navy-800 text-slate-300'}
+                  `}>
+                    {item.badge}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </nav>
+
+        {/* Bottom User Card & Quick Links */}
+        <div className="p-4 bg-navy-900 border-t border-navy-800">
+          <div className="flex items-center justify-between text-xs text-slate-400 mb-2">
+            <span className="font-medium">Active Session:</span>
+            <span className="text-emerald-400 font-semibold capitalize">{role}</span>
+          </div>
+          <div className="text-xs font-bold text-white truncate">
+            {evaluator?.full_name || user?.fullName}
+          </div>
+          <div className="text-[11px] text-slate-400 truncate mt-0.5">
+            {user?.email}
+          </div>
+        </div>
+      </aside>
+    </>
+  );
+};

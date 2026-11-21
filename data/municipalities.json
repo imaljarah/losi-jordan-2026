@@ -1,0 +1,152 @@
+[
+  {
+    "id": "mun-01",
+    "name_en": "As-Salt",
+    "name_ar": "السلط",
+    "website_url": "http://www.salt.gov.jo/",
+    "included_in_2022": true,
+    "status_2022": "Yes",
+    "entity_type": "Municipality",
+    "active": true
+  },
+  {
+    "id": "mun-02",
+    "name_en": "Irbid",
+    "name_ar": "إربد",
+    "website_url": "https://irbid.gov.jo/",
+    "included_in_2022": true,
+    "status_2022": "Yes",
+    "entity_type": "Municipality",
+    "active": true
+  },
+  {
+    "id": "mun-03",
+    "name_en": "Jerash",
+    "name_ar": "جرش",
+    "website_url": "http://www.jerash.gov.jo/",
+    "included_in_2022": true,
+    "status_2022": "Yes",
+    "entity_type": "Municipality",
+    "active": true
+  },
+  {
+    "id": "mun-04",
+    "name_en": "Al-Jeeza",
+    "name_ar": "الجيزة",
+    "website_url": "http://www.aljeeza.gov.jo/",
+    "included_in_2022": true,
+    "status_2022": "Yes",
+    "entity_type": "Municipality",
+    "active": true
+  },
+  {
+    "id": "mun-05",
+    "name_en": "Madaba",
+    "name_ar": "مأدبا",
+    "website_url": "https://madaba.gov.jo/",
+    "included_in_2022": true,
+    "status_2022": "Yes",
+    "entity_type": "Municipality",
+    "active": true
+  },
+  {
+    "id": "mun-06",
+    "name_en": "Muwaqqar",
+    "name_ar": "الموقر",
+    "website_url": "http://muwaqqar.gov.jo/",
+    "included_in_2022": false,
+    "status_2022": "New",
+    "entity_type": "Municipality",
+    "active": true
+  },
+  {
+    "id": "mun-07",
+    "name_en": "Al-Russifah",
+    "name_ar": "الرصيفة",
+    "website_url": "http://www.russifah.gov.jo/",
+    "included_in_2022": true,
+    "status_2022": "Yes",
+    "entity_type": "Municipality",
+    "active": true
+  },
+  {
+    "id": "mun-08",
+    "name_en": "Ainalbasha",
+    "name_ar": "عين الباشا",
+    "website_url": "http://einalbashacity.gov.jo/Aboutus.aspx",
+    "included_in_2022": true,
+    "status_2022": "Yes",
+    "entity_type": "Municipality",
+    "active": true
+  },
+  {
+    "id": "mun-09",
+    "name_en": "Amman",
+    "name_ar": "أمانة عمان الكبرى",
+    "website_url": "https://www.ammancity.gov.jo/ar/main/index.aspx",
+    "included_in_2022": true,
+    "status_2022": "Yes",
+    "entity_type": "Municipality",
+    "active": true
+  },
+  {
+    "id": "mun-10",
+    "name_en": "Al-Dolail",
+    "name_ar": "الظليل",
+    "website_url": "https://dolail.gov.jo/",
+    "included_in_2022": true,
+    "status_2022": "Yes",
+    "entity_type": "Municipality",
+    "active": true
+  },
+  {
+    "id": "mun-11",
+    "name_en": "Dhiban",
+    "name_ar": "ذيبان",
+    "website_url": "http://dhiban.gov.jo/",
+    "included_in_2022": false,
+    "status_2022": "New",
+    "entity_type": "Municipality",
+    "active": true
+  },
+  {
+    "id": "mun-12",
+    "name_en": "Al-Fuhays",
+    "name_ar": "الفحيص",
+    "website_url": "http://alfuhays.gov.jo/",
+    "included_in_2022": true,
+    "status_2022": "Yes",
+    "entity_type": "Municipality",
+    "active": true
+  },
+  {
+    "id": "mun-13",
+    "name_en": "Ma'an",
+    "name_ar": "معان",
+    "website_url": "http://www.maan.gov.jo/",
+    "included_in_2022": true,
+    "status_2022": "Yes",
+    "entity_type": "Municipality",
+    "active": true
+  },
+  {
+    "id": "mun-14",
+    "name_en": "Petra Development and Tourism Region Authority",
+    "name_ar": "سلطة إقليم البترا التنموي السياحي",
+    "website_url": "https://pdtra.gov.jo/",
+    "included_in_2022": false,
+    "status_2022": "New",
+    "entity_type": "Authority",
+    "active": true
+  },
+  {
+    "id": "mun-15",
+    "name_en": "Aqaba Special Economic Zone Authority",
+    "name_ar": "سلطة منطقة العقبة الاقتصادية الخاصة",
+    "website_url": "http://www.aseza.jo/",
+    "included_in_2022": false,
+    "status_2022": "New",
+    "entity_type": "Authority",
+    "active": true
+  }
+]

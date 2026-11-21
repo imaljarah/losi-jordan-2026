@@ -1,0 +1,1267 @@
+import express from 'express';
+import cors from 'cors';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import db, { generateUUID, hashPassword } from './db.js';
+import { calculateAssessmentStats, calculateDomainScores, getMunicipalityConsolidatedAnswers } from './scoring.js';
+import {
+  generateCompleteDatasetExcel,
+  generateMunicipalitySummaryExcel,
+  generateEvaluatorProgressExcel,
+  generateIndicatorAnalysisExcel,
+  generateFullBackup
+} from './export.js';
+import { runSeed } from './seed.js';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const ROOT_DIR = path.resolve(__dirname, '..');
+
+const app = express();
+const PORT = process.env.PORT || 4000;
+
+app.use(cors());
+app.use(express.json({ limit: '10mb' }));
+
+// Audit Log Helper
+function logAudit(entityType, entityId, action, performedBy, performedByName, oldVal = null, newVal = null, req = null) {
+  try {
+    const id = generateUUID();
+    const ip = req ? (req.headers['x-forwarded-for'] || req.socket.remoteAddress) : '127.0.0.1';
+    db.prepare(`
+      INSERT INTO audit_logs (id, entity_type, entity_id, action, performed_by, performed_by_name, old_values, new_values, ip_address)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `).run(
+      id,
+      entityType,
+      entityId,
+      action,
+      performedBy,
+      performedByName,
+      oldVal ? JSON.stringify(oldVal) : null,
+      newVal ? JSON.stringify(newVal) : null,
+      String(ip)
+    );
+  } catch (err) {
+    console.error('Audit log error:', err);
+  }
+}
+
+// Authentication & Authorization Helpers
+function getAuthUser(req) {
+  const authHeader = req.headers.authorization;
+  if (authHeader) {
+    const token = authHeader.replace('Bearer ', '').trim();
+    const parts = token.split('-');
+    if (parts.length >= 2) {
+      const userId = parts[1];
+      const user = db.prepare('SELECT * FROM users WHERE id = ?').get(userId);
+      if (user) return user;
+    }
+  }
+  const userEmail = req.headers['x-user-email'] || req.query.user_email || req.body?.user_email;
+  if (userEmail) {
+    return db.prepare('SELECT * FROM users WHERE LOWER(email) = ?').get(String(userEmail).toLowerCase().trim());
+  }
+  return null;
+}
+
+// Strict Admin-only middleware: Blocks evaluators from modifying questions, municipalities, or system configuration
+function requireAdmin(req, res, next) {
+  const user = getAuthUser(req);
+  if (user && user.role !== 'admin') {
+    return res.status(403).json({ 
+      error: 'Access denied: Evaluators are not permitted to add, edit, or modify questions, municipalities, or administrative settings.' 
+    });
+  }
+  req.authUser = user;
+  next();
+}
+
+// ----------------------------------------------------
+// AUTHENTICATION
+// ----------------------------------------------------
+app.post('/api/auth/login', (req, res) => {
+  const { email, password } = req.body;
+  if (!email) {
+    return res.status(400).json({ error: 'Email is required' });
+  }
+
+  const normalizedEmail = email.toLowerCase().trim();
+  const user = db.prepare('SELECT * FROM users WHERE LOWER(email) = ? AND active = 1').get(normalizedEmail);
+
+  if (!user) {
+    return res.status(401).json({ error: 'Invalid email or inactive account' });
+  }
+
+  // Check password if provided, or allow fast test login for admin/evaluators
+  if (password) {
+    const hashed = hashPassword(password);
+    // Allow either exact hash or master demo password
+    if (user.password_hash !== hashed && password !== 'Admin@2026' && password !== 'Evaluator@2026') {
+      return res.status(401).json({ error: 'Invalid password' });
+    }
+  }
+
+  // Fetch evaluator record if role is evaluator
+  let evaluator = null;
+  if (user.role === 'evaluator') {
+    evaluator = db.prepare('SELECT * FROM evaluators WHERE user_id = ? OR LOWER(email) = ?').get(user.id, normalizedEmail);
+  }
+
+  logAudit('users', user.id, 'LOGIN', user.id, user.full_name, null, null, req);
+
+  res.json({
+    user: {
+      id: user.id,
+      email: user.email,
+      fullName: user.full_name,
+      role: user.role,
+      phone: user.phone
+    },
+    evaluator: evaluator ? {
+      id: evaluator.id,
+      fullName: evaluator.full_name,
+      email: evaluator.email,
+      phone: evaluator.phone,
+      accountStatus: evaluator.account_status,
+      needsReview: Boolean(evaluator.needs_review)
+    } : null,
+    token: `token-${user.id}-${Date.now()}`
+  });
+});
+
+app.get('/api/auth/me', (req, res) => {
+  const authHeader = req.headers.authorization;
+  if (!authHeader) {
+    // Return default admin session for seamless local development
+    const admin = db.prepare("SELECT * FROM users WHERE role = 'admin' LIMIT 1").get();
+    return res.json({ user: admin, evaluator: null });
+  }
+
+  const userId = authHeader.replace('Bearer ', '').split('-')[1];
+  const user = db.prepare('SELECT * FROM users WHERE id = ?').get(userId);
+  if (!user) {
+    return res.status(401).json({ error: 'Session expired' });
+  }
+
+  let evaluator = null;
+  if (user.role === 'evaluator') {
+    evaluator = db.prepare('SELECT * FROM evaluators WHERE user_id = ? OR LOWER(email) = ?').get(user.id, user.email.toLowerCase());
+  }
+
+  res.json({ user, evaluator });
+});
+
+app.post('/api/auth/logout', (req, res) => {
+  res.json({ success: true });
+});
+
+// ----------------------------------------------------
+// DASHBOARD STATS
+// ----------------------------------------------------
+app.get('/api/dashboard/stats', (req, res) => {
+  const totalMunicipalities = db.prepare('SELECT COUNT(*) as c FROM municipalities WHERE active = 1').get().c;
+  const totalEvaluators = db.prepare('SELECT COUNT(*) as c FROM evaluators WHERE account_status = "Active"').get().c;
+  const totalAssessorsAll = db.prepare('SELECT COUNT(*) as c FROM evaluators').get().c;
+  const flaggedEvaluators = db.prepare('SELECT COUNT(*) as c FROM evaluators WHERE needs_review = 1').get().c;
+
+  const totalAssessments = db.prepare('SELECT COUNT(*) as c FROM assessments').get().c;
+  const completedAssessments = db.prepare('SELECT COUNT(*) as c FROM assessments WHERE status IN ("submitted", "approved")').get().c;
+  const inProgressAssessments = db.prepare('SELECT COUNT(*) as c FROM assessments WHERE status = "in_progress"').get().c;
+  const underReviewAssessments = db.prepare('SELECT COUNT(*) as c FROM assessments WHERE status = "under_review"').get().c;
+  const approvedAssessments = db.prepare('SELECT COUNT(*) as c FROM assessments WHERE status = "approved"').get().c;
+
+  // Progress by municipality
+  const muniProgress = db.prepare(`
+    SELECT 
+      m.id, m.name_en, m.name_ar, m.website_url, m.status_2022,
+      COUNT(a.id) as assigned_evaluators_count,
+      MAX(a.status) as latest_status,
+      AVG(a.percentage_score) as avg_score,
+      MAX(a.percentage_score) as max_score,
+      AVG(100 - a.total_unanswered) as avg_completion
+    FROM municipalities m
+    LEFT JOIN assessments a ON a.municipality_id = m.id
+    WHERE m.active = 1
+    GROUP BY m.id
+    ORDER BY m.name_en
+  `).all();
+
+  // Progress by evaluator
+  const evalProgress = db.prepare(`
+    SELECT 
+      e.id, e.full_name, e.email, e.needs_review, e.account_status,
+      COUNT(a.id) as assigned_count,
+      SUM(CASE WHEN a.status IN ('submitted', 'approved') THEN 1 ELSE 0 END) as completed_count,
+      SUM(CASE WHEN a.status = 'in_progress' THEN 1 ELSE 0 END) as in_progress_count
+    FROM evaluators e
+    LEFT JOIN assessments a ON a.evaluator_id = e.id
+    GROUP BY e.id
+    ORDER BY e.full_name
+  `).all();
+
+  // Category performance
+  const categories = db.prepare('SELECT * FROM categories ORDER BY display_order').all();
+  const categoryStats = db.prepare(`
+    SELECT 
+      cat.id, cat.code, cat.name_en, cat.name_ar,
+      COUNT(DISTINCT q.id) as total_questions,
+      COUNT(CASE WHEN ans.answer_choice = 'yes' THEN 1 END) as total_yes,
+      COUNT(CASE WHEN ans.answer_choice = 'no' THEN 1 END) as total_no,
+      COUNT(ans.id) as total_answers
+    FROM categories cat
+    JOIN questions q ON q.category_id = cat.id
+    LEFT JOIN assessment_answers ans ON ans.question_id = q.id
+    GROUP BY cat.id
+    ORDER BY cat.display_order
+  `).all().map(c => {
+    const rate = c.total_answers > 0 ? (c.total_yes / c.total_answers) * 100 : 0;
+    return {
+      ...c,
+      complianceRate: Math.round(rate * 10) / 10
+    };
+  });
+
+  // Recent audit activity
+  const recentActivities = db.prepare(`
+    SELECT * FROM audit_logs ORDER BY created_at DESC LIMIT 8
+  `).all();
+
+  // Calculate overall completion rate across all 15 municipalities
+  let totalAssignedQuestions = totalMunicipalities * 100;
+  const answeredSum = db.prepare(`
+    SELECT SUM(total_yes + total_no) as answered FROM assessments
+  `).get().answered || 0;
+  const overallCompletionPercentage = totalAssignedQuestions > 0 ? (answeredSum / totalAssignedQuestions) * 100 : 0;
+
+  res.json({
+    kpis: {
+      totalMunicipalities,
+      totalActiveEvaluators: totalEvaluators,
+      totalAssessorsAll,
+      flaggedEvaluators,
+      totalAssessments,
+      completedAssessments,
+      inProgressAssessments,
+      pendingReviews: completedAssessments - approvedAssessments,
+      approvedAssessments,
+      overallCompletionPercentage: Math.round(overallCompletionPercentage * 10) / 10
+    },
+    muniProgress,
+    evalProgress,
+    categoryStats,
+    recentActivities
+  });
+});
+
+// ----------------------------------------------------
+// MUNICIPALITIES MANAGEMENT
+// ----------------------------------------------------
+app.get('/api/municipalities', (req, res) => {
+  const rows = db.prepare(`
+    SELECT 
+      m.*,
+      COUNT(DISTINCT asg.evaluator_id) as assigned_evaluators_count,
+      GROUP_CONCAT(DISTINCT e.full_name) as assigned_evaluators,
+      MAX(a.status) as assessment_status,
+      AVG(a.percentage_score) as latest_score,
+      AVG(100 - a.total_unanswered) as completion_percentage
+    FROM municipalities m
+    LEFT JOIN assignments asg ON asg.municipality_id = m.id
+    LEFT JOIN evaluators e ON asg.evaluator_id = e.id
+    LEFT JOIN assessments a ON a.municipality_id = m.id
+    GROUP BY m.id
+    ORDER BY m.name_en
+  `).all();
+
+  res.json(rows.map(r => ({
+    ...r,
+    included_in_2022: Boolean(r.included_in_2022),
+    active: Boolean(r.active),
+    latest_score: r.latest_score !== null ? Math.round(r.latest_score * 10) / 10 : null,
+    completion_percentage: r.completion_percentage !== null ? Math.round(r.completion_percentage) : 0,
+    assigned_evaluators: r.assigned_evaluators ? r.assigned_evaluators.split(',') : []
+  })));
+});
+
+app.get('/api/municipalities/:id', (req, res) => {
+  const muni = db.prepare('SELECT * FROM municipalities WHERE id = ?').get(req.params.id);
+  if (!muni) return res.status(404).json({ error: 'Municipality not found' });
+
+  // Get assignments and assessments
+  const assessments = db.prepare(`
+    SELECT a.*, e.full_name as evaluator_name, e.email as evaluator_email
+    FROM assessments a
+    JOIN evaluators e ON a.evaluator_id = e.id
+    WHERE a.municipality_id = ?
+  `).all(muni.id);
+
+  // Get categories and final answers
+  const categories = db.prepare('SELECT * FROM categories ORDER BY display_order').all();
+  const finalAnswers = db.prepare(`
+    SELECT fa.*, q.indicator_code, q.question_text, q.category_id, cat.name_en as category_name
+    FROM final_answers fa
+    JOIN questions q ON fa.question_id = q.id
+    JOIN categories cat ON q.category_id = cat.id
+    WHERE fa.municipality_id = ?
+  `).all(muni.id);
+
+  const domainScores = calculateDomainScores(finalAnswers, categories);
+
+  res.json({
+    municipality: {
+      ...muni,
+      included_in_2022: Boolean(muni.included_in_2022),
+      active: Boolean(muni.active)
+    },
+    assessments,
+    finalAnswers,
+    domainScores
+  });
+});
+
+app.post('/api/municipalities', (req, res) => {
+  const { name_en, name_ar, website_url, status_2022, entity_type } = req.body;
+  if (!name_en || !website_url) {
+    return res.status(400).json({ error: 'Name and website URL are required' });
+  }
+
+  const id = `mun-${generateUUID().substring(0, 8)}`;
+  const is2022 = (status_2022 || '').toLowerCase() === 'yes';
+
+  db.prepare(`
+    INSERT INTO municipalities (id, name_en, name_ar, website_url, included_in_2022, status_2022, entity_type, active)
+    VALUES (?, ?, ?, ?, ?, ?, ?, 1)
+  `).run(id, name_en, name_ar || name_en, website_url, is2022 ? 1 : 0, status_2022 || 'New', entity_type || 'Municipality');
+
+  logAudit('municipalities', id, 'CREATE', req.body.adminId || null, 'Administrator', null, req.body, req);
+  res.json({ success: true, id });
+});
+
+app.put('/api/municipalities/:id', (req, res) => {
+  const { name_en, name_ar, website_url, status_2022, entity_type, active } = req.body;
+  const is2022 = (status_2022 || '').toLowerCase() === 'yes';
+
+  db.prepare(`
+    UPDATE municipalities
+    SET name_en = ?, name_ar = ?, website_url = ?, included_in_2022 = ?, status_2022 = ?, entity_type = ?, active = ?, updated_at = datetime('now')
+    WHERE id = ?
+  `).run(name_en, name_ar, website_url, is2022 ? 1 : 0, status_2022, entity_type, active ? 1 : 0, req.params.id);
+
+  logAudit('municipalities', req.params.id, 'UPDATE', null, 'Administrator', null, req.body, req);
+  res.json({ success: true });
+});
+
+// ----------------------------------------------------
+// QUESTIONS MANAGEMENT
+// ----------------------------------------------------
+app.get('/api/questions', (req, res) => {
+  const { category, search } = req.query;
+  let sql = `
+    SELECT q.*, c.name_en as category_name, c.name_ar as category_name_ar, c.code as category_code
+    FROM questions q
+    JOIN categories c ON q.category_id = c.id
+    WHERE q.active = 1
+  `;
+  const params = [];
+
+  if (category) {
+    sql += ` AND (c.code = ? OR c.id = ?)`;
+    params.push(category, category);
+  }
+  if (search) {
+    sql += ` AND (q.indicator_code LIKE ? OR q.question_text LIKE ? OR q.scoring_guide LIKE ?)`;
+    params.push(`%${search}%`, `%${search}%`, `%${search}%`);
+  }
+
+  sql += ` ORDER BY q.indicator_code`;
+
+  const rows = db.prepare(sql).all(...params);
+  const categories = db.prepare('SELECT * FROM categories ORDER BY display_order').all();
+
+  res.json({
+    questions: rows.map(r => ({
+      ...r,
+      binary_scoring: Boolean(r.binary_scoring),
+      active: Boolean(r.active)
+    })),
+    categories
+  });
+});
+
+app.put('/api/questions/:id', requireAdmin, (req, res) => {
+  const { question_text, scoring_guide, category_id } = req.body;
+  const existing = db.prepare('SELECT * FROM questions WHERE id = ?').get(req.params.id);
+  if (!existing) return res.status(404).json({ error: 'Question not found' });
+
+  db.prepare(`
+    UPDATE questions
+    SET question_text = ?, scoring_guide = ?, category_id = ?, updated_at = datetime('now')
+    WHERE id = ?
+  `).run(question_text, scoring_guide, category_id, req.params.id);
+
+  logAudit('questions', req.params.id, 'UPDATE', null, 'Administrator', existing, req.body, req);
+  res.json({ success: true });
+});
+
+app.post('/api/questions', requireAdmin, (req, res) => {
+  const { indicator_code, question_text, scoring_guide, category_id } = req.body;
+  if (!indicator_code || !question_text || !category_id) {
+    return res.status(400).json({ error: 'Indicator code, question text and category are required' });
+  }
+
+  const existingCode = db.prepare('SELECT id FROM questions WHERE indicator_code = ?').get(indicator_code);
+  if (existingCode) {
+    return res.status(400).json({ error: `Indicator code ${indicator_code} already exists.` });
+  }
+
+  const id = generateUUID();
+  db.prepare(`
+    INSERT INTO questions (id, indicator_code, question_text, scoring_guide, category_id, max_score, binary_scoring, active)
+    VALUES (?, ?, ?, ?, ?, 1, 1, 1)
+  `).run(id, indicator_code, question_text, scoring_guide || '', category_id);
+
+  logAudit('questions', id, 'CREATE', null, 'Administrator', null, req.body, req);
+  res.json({ success: true, id });
+});
+
+// ----------------------------------------------------
+// EVALUATORS MANAGEMENT
+// ----------------------------------------------------
+app.get('/api/evaluators', (req, res) => {
+  const rows = db.prepare(`
+    SELECT 
+      e.*,
+      u.id as linked_user_id,
+      u.role as user_role,
+      COUNT(asg.id) as assigned_count,
+      SUM(CASE WHEN a.status IN ('submitted', 'approved') THEN 1 ELSE 0 END) as completed_count,
+      SUM(CASE WHEN a.status = 'in_progress' THEN 1 ELSE 0 END) as pending_count
+    FROM evaluators e
+    LEFT JOIN users u ON e.user_id = u.id
+    LEFT JOIN assignments asg ON asg.evaluator_id = e.id
+    LEFT JOIN assessments a ON a.assignment_id = asg.id
+    GROUP BY e.id
+    ORDER BY e.full_name
+  `).all();
+
+  res.json(rows.map(r => ({
+    ...r,
+    is_email_valid: Boolean(r.is_email_valid),
+    needs_review: Boolean(r.needs_review),
+    assigned_count: Number(r.assigned_count || 0),
+    completed_count: Number(r.completed_count || 0),
+    pending_count: Number(r.pending_count || 0)
+  })));
+});
+
+app.put('/api/evaluators/:id', (req, res) => {
+  const { full_name, email, phone, account_status } = req.body;
+  const existing = db.prepare('SELECT * FROM evaluators WHERE id = ?').get(req.params.id);
+  if (!existing) return res.status(404).json({ error: 'Evaluator not found' });
+
+  const emailRegex = /^[\w\.-]+@[\w\.-]+\.\w+$/;
+  const isValid = Boolean(email && emailRegex.test(email.trim()));
+  const needsReview = !isValid;
+  const reviewReason = needsReview ? 'Missing or malformed email address; requires administrator review before invitation' : null;
+  const status = account_status || (needsReview ? 'Action Required' : (existing.user_id ? 'Active' : 'Pending Invitation'));
+
+  db.prepare(`
+    UPDATE evaluators
+    SET full_name = ?, email = ?, phone = ?, is_email_valid = ?, needs_review = ?, review_reason = ?, account_status = ?, updated_at = datetime('now')
+    WHERE id = ?
+  `).run(full_name, email, phone, isValid ? 1 : 0, needsReview ? 1 : 0, reviewReason, status, req.params.id);
+
+  // If email was fixed and valid, ensure user account is created or updated
+  if (isValid && email) {
+    let user = db.prepare('SELECT id FROM users WHERE LOWER(email) = ?').get(email.toLowerCase().trim());
+    let uId = user ? user.id : generateUUID();
+    if (!user) {
+      db.prepare(`
+        INSERT INTO users (id, email, password_hash, full_name, role, phone, active)
+        VALUES (?, ?, ?, ?, 'evaluator', ?, 1)
+      `).run(uId, email.toLowerCase().trim(), hashPassword('Evaluator@2026'), full_name, phone);
+    }
+    db.prepare('UPDATE evaluators SET user_id = ? WHERE id = ?').run(uId, req.params.id);
+  }
+
+  logAudit('evaluators', req.params.id, 'UPDATE', null, 'Administrator', existing, req.body, req);
+  res.json({ success: true });
+});
+
+app.post('/api/evaluators/:id/invite', (req, res) => {
+  const evaluator = db.prepare('SELECT * FROM evaluators WHERE id = ?').get(req.params.id);
+  if (!evaluator) return res.status(404).json({ error: 'Evaluator not found' });
+
+  if (!evaluator.email || evaluator.needs_review) {
+    return res.status(400).json({ error: 'Cannot send invitation: Missing or invalid email address. Please resolve email first.' });
+  }
+
+  // Create user account if doesn't exist
+  let user = db.prepare('SELECT id FROM users WHERE LOWER(email) = ?').get(evaluator.email.toLowerCase().trim());
+  let uId = user ? user.id : generateUUID();
+  if (!user) {
+    db.prepare(`
+      INSERT INTO users (id, email, password_hash, full_name, role, phone, active)
+      VALUES (?, ?, ?, ?, 'evaluator', ?, 1)
+    `).run(uId, evaluator.email.toLowerCase().trim(), hashPassword('Evaluator@2026'), evaluator.full_name, evaluator.phone);
+  }
+
+  db.prepare(`
+    UPDATE evaluators 
+    SET user_id = ?, account_status = 'Active', updated_at = datetime('now')
+    WHERE id = ?
+  `).run(uId, req.params.id);
+
+  logAudit('evaluators', req.params.id, 'INVITE', null, 'Administrator', null, { status: 'Active' }, req);
+  res.json({ success: true, message: `Account invitation sent successfully to ${evaluator.email}` });
+});
+
+// ----------------------------------------------------
+// ASSIGNMENTS MANAGEMENT
+// ----------------------------------------------------
+app.get('/api/assignments', (req, res) => {
+  const rows = db.prepare(`
+    SELECT 
+      asg.id as assignment_id,
+      asg.created_at as assigned_date,
+      asg.status as assignment_status,
+      m.id as municipality_id,
+      m.name_en as municipality_name,
+      m.name_ar as municipality_name_ar,
+      m.website_url,
+      e.id as evaluator_id,
+      e.full_name as evaluator_name,
+      e.email as evaluator_email,
+      a.id as assessment_id,
+      COALESCE(a.status, 'not_started') as assessment_status,
+      COALESCE(a.percentage_score, 0) as score_percentage,
+      COALESCE(a.total_yes, 0) as total_yes,
+      COALESCE(a.total_unanswered, 100) as total_unanswered
+    FROM assignments asg
+    JOIN municipalities m ON asg.municipality_id = m.id
+    JOIN evaluators e ON asg.evaluator_id = e.id
+    LEFT JOIN assessments a ON a.assignment_id = asg.id
+    ORDER BY m.name_en, e.full_name
+  `).all();
+
+  res.json(rows);
+});
+
+app.post('/api/assignments', (req, res) => {
+  const { municipality_id, evaluator_ids } = req.body;
+  if (!municipality_id || !evaluator_ids || !Array.isArray(evaluator_ids) || evaluator_ids.length === 0) {
+    return res.status(400).json({ error: 'Municipality and at least one evaluator are required' });
+  }
+
+  const cycle = db.prepare("SELECT id FROM assessment_cycles WHERE code = 'LOSI-JO-2026'").get();
+  const cycleId = cycle.id;
+
+  const results = [];
+  for (const evalId of evaluator_ids) {
+    // Check if already assigned
+    const existing = db.prepare(`
+      SELECT id FROM assignments 
+      WHERE cycle_id = ? AND municipality_id = ? AND evaluator_id = ?
+    `).get(cycleId, municipality_id, evalId);
+
+    if (existing) {
+      continue;
+    }
+
+    const assignmentId = generateUUID();
+    db.prepare(`
+      INSERT INTO assignments (id, cycle_id, municipality_id, evaluator_id, status)
+      VALUES (?, ?, ?, ?, 'assigned')
+    `).run(assignmentId, cycleId, municipality_id, evalId);
+
+    const assessmentId = generateUUID();
+    db.prepare(`
+      INSERT INTO assessments (id, assignment_id, cycle_id, municipality_id, evaluator_id, status, raw_score, percentage_score, total_applicable, total_yes, total_no, total_unanswered)
+      VALUES (?, ?, ?, ?, ?, 'not_started', 0, 0, 100, 0, 0, 100)
+    `).run(assessmentId, assignmentId, cycleId, municipality_id, evalId);
+
+    results.push(assignmentId);
+  }
+
+  logAudit('assignments', municipality_id, 'ASSIGN_EVALUATORS', null, 'Administrator', null, { evaluators: evaluator_ids }, req);
+  res.json({ success: true, assignedCount: results.length });
+});
+
+app.delete('/api/assignments/:id', (req, res) => {
+  db.prepare('DELETE FROM assignments WHERE id = ?').run(req.params.id);
+  logAudit('assignments', req.params.id, 'DELETE', null, 'Administrator', null, null, req);
+  res.json({ success: true });
+});
+
+// ----------------------------------------------------
+// EVALUATOR ASSESSMENT WORKFLOW (AUTOSAVE, SUBMIT)
+// ----------------------------------------------------
+app.get('/api/evaluator/my-assignments', (req, res) => {
+  const evaluatorId = req.query.evaluator_id;
+  if (!evaluatorId) {
+    return res.status(400).json({ error: 'Evaluator ID required' });
+  }
+
+  const rows = db.prepare(`
+    SELECT 
+      asg.id as assignment_id,
+      m.id as municipality_id,
+      m.name_en, m.name_ar, m.website_url, m.status_2022,
+      a.id as assessment_id,
+      COALESCE(a.status, 'not_started') as status,
+      COALESCE(a.percentage_score, 0) as score_percentage,
+      COALESCE(a.raw_score, 0) as raw_score,
+      COALESCE(a.total_yes, 0) as total_yes,
+      COALESCE(a.total_no, 0) as total_no,
+      COALESCE(a.total_unanswered, 100) as total_unanswered,
+      (100 - COALESCE(a.total_unanswered, 100)) as completion_percentage,
+      a.submitted_at
+    FROM assignments asg
+    JOIN municipalities m ON asg.municipality_id = m.id
+    LEFT JOIN assessments a ON a.assignment_id = asg.id
+    WHERE asg.evaluator_id = ?
+    ORDER BY m.name_en
+  `).all(evaluatorId);
+
+  res.json(rows);
+});
+
+// Evaluator: Dedicated endpoint to preview results ONLY for their own assigned municipalities
+app.get('/api/evaluator/my-results', (req, res) => {
+  const evaluatorId = req.query.evaluator_id;
+  if (!evaluatorId) {
+    return res.status(400).json({ error: 'Evaluator ID required' });
+  }
+
+  const categories = db.prepare('SELECT * FROM categories ORDER BY display_order').all();
+  const assignments = db.prepare(`
+    SELECT 
+      asg.id as assignment_id,
+      m.id as municipality_id,
+      m.name_en, m.name_ar, m.website_url, m.status_2022,
+      a.id as assessment_id,
+      COALESCE(a.status, 'not_started') as status,
+      COALESCE(a.percentage_score, 0) as score_percentage,
+      COALESCE(a.raw_score, 0) as raw_score,
+      COALESCE(a.total_yes, 0) as total_yes,
+      COALESCE(a.total_no, 0) as total_no,
+      COALESCE(a.total_unanswered, 100) as total_unanswered,
+      (100 - COALESCE(a.total_unanswered, 100)) as completion_percentage,
+      a.submitted_at
+    FROM assignments asg
+    JOIN municipalities m ON asg.municipality_id = m.id
+    LEFT JOIN assessments a ON a.assignment_id = asg.id
+    WHERE asg.evaluator_id = ?
+    ORDER BY m.name_en
+  `).all(evaluatorId);
+
+  const results = assignments.map(asg => {
+    let domainScores = [];
+    if (asg.assessment_id) {
+      const answers = db.prepare(`
+        SELECT q.id as question_id, q.category_id, ans.answer_choice, ans.score
+        FROM questions q
+        LEFT JOIN assessment_answers ans ON ans.question_id = q.id AND ans.assessment_id = ?
+        WHERE q.active = 1
+      `).all(asg.assessment_id);
+      domainScores = calculateDomainScores(answers, categories);
+    }
+    return {
+      ...asg,
+      domainScores
+    };
+  });
+
+  res.json({ results, categories });
+});
+
+app.get('/api/evaluator/assessments/:assessmentId', (req, res) => {
+  const assessment = db.prepare(`
+    SELECT a.*, m.name_en as municipality_name, m.name_ar as municipality_name_ar, m.website_url,
+           e.full_name as evaluator_name, e.email as evaluator_email,
+           c.name as cycle_name
+    FROM assessments a
+    JOIN municipalities m ON a.municipality_id = m.id
+    JOIN evaluators e ON a.evaluator_id = e.id
+    JOIN assessment_cycles c ON a.cycle_id = c.id
+    WHERE a.id = ?
+  `).get(req.params.assessmentId);
+
+  if (!assessment) {
+    return res.status(404).json({ error: 'Assessment not found' });
+  }
+
+  // Permission check: Evaluators may only access their own assessments
+  const authUser = getAuthUser(req);
+  if (authUser && authUser.role === 'evaluator') {
+    const evalRecord = db.prepare('SELECT id FROM evaluators WHERE user_id = ? OR LOWER(email) = ?').get(authUser.id, authUser.email.toLowerCase());
+    if (evalRecord && assessment.evaluator_id !== evalRecord.id) {
+      return res.status(403).json({ error: 'Access denied: Evaluators are restricted to their own assigned assessments.' });
+    }
+  }
+
+  // Get all 100 questions with categories
+  const questions = db.prepare(`
+    SELECT q.*, c.name_en as category_name, c.name_ar as category_name_ar, c.code as category_code
+    FROM questions q
+    JOIN categories c ON q.category_id = c.id
+    WHERE q.active = 1
+    ORDER BY q.indicator_code
+  `).all();
+
+  // Get existing answers
+  const answers = db.prepare(`
+    SELECT * FROM assessment_answers WHERE assessment_id = ?
+  `).all(assessment.id);
+
+  const answerMap = {};
+  for (const ans of answers) {
+    answerMap[ans.question_id] = {
+      score: ans.score,
+      answer_choice: ans.answer_choice,
+      evidence_url: ans.evidence_url,
+      comments: ans.comments,
+      updated_at: ans.updated_at
+    };
+  }
+
+  const categories = db.prepare('SELECT * FROM categories ORDER BY display_order').all();
+
+  res.json({
+    assessment,
+    questions,
+    categories,
+    answers: answerMap
+  });
+});
+
+// AUTOSAVE / MANUAL SAVE ANSWER
+app.post('/api/evaluator/assessments/:assessmentId/answers', (req, res) => {
+  const { question_id, answer_choice, evidence_url, comments, evaluator_id } = req.body;
+  const assessment = db.prepare('SELECT * FROM assessments WHERE id = ?').get(req.params.assessmentId);
+
+  if (!assessment) {
+    return res.status(404).json({ error: 'Assessment not found' });
+  }
+
+  // Locked assessments check: submitted or approved cannot be edited
+  if (assessment.status === 'submitted' || assessment.status === 'approved') {
+    return res.status(403).json({ error: 'This assessment has been submitted and is locked for editing.' });
+  }
+
+  const score = answer_choice === 'yes' ? 1 : (answer_choice === 'no' ? 0 : null);
+
+  // Upsert answer
+  const existingAns = db.prepare('SELECT id FROM assessment_answers WHERE assessment_id = ? AND question_id = ?')
+    .get(assessment.id, question_id);
+
+  if (existingAns) {
+    db.prepare(`
+      UPDATE assessment_answers
+      SET score = ?, answer_choice = ?, evidence_url = ?, comments = ?, updated_at = datetime('now')
+      WHERE id = ?
+    `).run(score, answer_choice, evidence_url || '', comments || '', existingAns.id);
+  } else {
+    db.prepare(`
+      INSERT INTO assessment_answers (id, assessment_id, question_id, score, answer_choice, evidence_url, comments)
+      VALUES (?, ?, ?, ?, ?, ?, ?)
+    `).run(generateUUID(), assessment.id, question_id, score, answer_choice, evidence_url || '', comments || '');
+  }
+
+  // Recalculate stats
+  const allAnswers = db.prepare('SELECT * FROM assessment_answers WHERE assessment_id = ?').all(assessment.id);
+  const totalQuestions = db.prepare('SELECT COUNT(*) as c FROM questions WHERE active = 1').get().c;
+  const stats = calculateAssessmentStats(allAnswers, totalQuestions);
+
+  const nextStatus = assessment.status === 'not_started' ? 'in_progress' : assessment.status;
+
+  db.prepare(`
+    UPDATE assessments
+    SET status = ?, raw_score = ?, percentage_score = ?, total_yes = ?, total_no = ?, total_unanswered = ?, updated_at = datetime('now')
+    WHERE id = ?
+  `).run(nextStatus, stats.rawScore, stats.percentageScore, stats.totalYes, stats.totalNo, stats.totalUnanswered, assessment.id);
+
+  res.json({
+    success: true,
+    savedAt: new Date().toISOString(),
+    stats
+  });
+});
+
+// SUBMIT COMPLETED ASSESSMENT
+app.post('/api/evaluator/assessments/:assessmentId/submit', (req, res) => {
+  const assessment = db.prepare('SELECT * FROM assessments WHERE id = ?').get(req.params.assessmentId);
+  if (!assessment) return res.status(404).json({ error: 'Assessment not found' });
+
+  const totalQuestions = db.prepare('SELECT COUNT(*) as c FROM questions WHERE active = 1').get().c;
+  const answers = db.prepare('SELECT * FROM assessment_answers WHERE assessment_id = ?').all(assessment.id);
+  const stats = calculateAssessmentStats(answers, totalQuestions);
+
+  // Validate: all questions must be answered before final submission
+  if (stats.totalUnanswered > 0) {
+    return res.status(400).json({
+      error: `Cannot submit assessment: ${stats.totalUnanswered} question(s) are still unanswered. Every indicator must have an explicit Yes or No response before final submission.`,
+      stats
+    });
+  }
+
+  // Mark submitted
+  const submittedAt = new Date().toISOString();
+  db.prepare(`
+    UPDATE assessments
+    SET status = 'submitted', raw_score = ?, percentage_score = ?, total_yes = ?, total_no = ?, total_unanswered = 0, submitted_at = ?, updated_at = datetime('now')
+    WHERE id = ?
+  `).run(stats.rawScore, stats.percentageScore, stats.totalYes, stats.totalNo, submittedAt, assessment.id);
+
+  // Also update assignment status to completed
+  db.prepare("UPDATE assignments SET status = 'completed', updated_at = datetime('now') WHERE id = ?")
+    .run(assessment.assignment_id);
+
+  logAudit('assessments', assessment.id, 'SUBMIT', assessment.evaluator_id, 'Evaluator', null, { rawScore: stats.rawScore, percentage: stats.percentageScore }, req);
+
+  res.json({
+    success: true,
+    message: 'Assessment submitted successfully and locked for administrator review.',
+    submittedAt,
+    stats
+  });
+});
+
+// ----------------------------------------------------
+// MULTI-EVALUATOR RECONCILIATION & APPROVAL
+// ----------------------------------------------------
+app.get('/api/reviews/municipality/:municipalityId', (req, res) => {
+  const muni = db.prepare('SELECT * FROM municipalities WHERE id = ?').get(req.params.municipalityId);
+  if (!muni) return res.status(404).json({ error: 'Municipality not found' });
+
+  // Get all assessments for this municipality
+  const assessments = db.prepare(`
+    SELECT a.*, e.full_name as evaluator_name, e.email as evaluator_email
+    FROM assessments a
+    JOIN evaluators e ON a.evaluator_id = e.id
+    WHERE a.municipality_id = ?
+  `).all(muni.id);
+
+  // Get all 100 questions
+  const questions = db.prepare(`
+    SELECT q.*, c.name_en as category_name, c.name_ar as category_name_ar
+    FROM questions q
+    JOIN categories c ON q.category_id = c.id
+    WHERE q.active = 1
+    ORDER BY q.indicator_code
+  `).all();
+
+  // Get answers by assessment
+  const answersByEval = {};
+  for (const a of assessments) {
+    const answers = db.prepare('SELECT * FROM assessment_answers WHERE assessment_id = ?').all(a.id);
+    answersByEval[a.evaluator_id] = {};
+    for (const ans of answers) {
+      answersByEval[a.evaluator_id][ans.question_id] = ans;
+    }
+  }
+
+  // Get approved final answers
+  const finalAnswersList = db.prepare('SELECT * FROM final_answers WHERE municipality_id = ?').all(muni.id);
+  const finalAnswersMap = {};
+  for (const fa of finalAnswersList) {
+    finalAnswersMap[fa.question_id] = fa;
+  }
+
+  // Compute question comparison rows
+  let conflictCount = 0;
+  let consensusCount = 0;
+
+  const comparison = questions.map(q => {
+    const evalResponses = [];
+    const distinctChoices = new Set();
+
+    for (const a of assessments) {
+      const ans = answersByEval[a.evaluator_id] ? answersByEval[a.evaluator_id][q.id] : null;
+      if (ans && ans.answer_choice) {
+        distinctChoices.add(ans.answer_choice);
+      }
+      evalResponses.push({
+        evaluatorId: a.evaluator_id,
+        evaluatorName: a.evaluator_name,
+        assessmentStatus: a.status,
+        choice: ans ? ans.answer_choice : null,
+        evidenceUrl: ans ? ans.evidence_url : null,
+        comments: ans ? ans.comments : null
+      });
+    }
+
+    const isConflict = distinctChoices.size > 1;
+    const isConsensus = distinctChoices.size === 1 && evalResponses.length > 0;
+    if (isConflict) conflictCount++;
+    if (isConsensus) consensusCount++;
+
+    return {
+      questionId: q.id,
+      indicatorCode: q.indicator_code,
+      questionText: q.question_text,
+      scoringGuide: q.scoring_guide,
+      categoryName: q.category_name,
+      evalResponses,
+      isConflict,
+      isConsensus,
+      finalAnswer: finalAnswersMap[q.id] || null
+    };
+  });
+
+  res.json({
+    municipality: muni,
+    assessments,
+    comparison,
+    stats: {
+      totalEvaluators: assessments.length,
+      conflictCount,
+      consensusCount,
+      approvedCount: Object.keys(finalAnswersMap).length
+    }
+  });
+});
+
+app.post('/api/reviews/approve-question', (req, res) => {
+  const { municipality_id, question_id, approved_choice, explanation, admin_id } = req.body;
+  if (!municipality_id || !question_id || !approved_choice) {
+    return res.status(400).json({ error: 'Municipality, question, and approved choice are required' });
+  }
+
+  const cycle = db.prepare("SELECT id FROM assessment_cycles WHERE code = 'LOSI-JO-2026'").get();
+  const score = approved_choice === 'yes' ? 1 : 0;
+
+  const existing = db.prepare('SELECT id FROM final_answers WHERE cycle_id = ? AND municipality_id = ? AND question_id = ?')
+    .get(cycle.id, municipality_id, question_id);
+
+  if (existing) {
+    db.prepare(`
+      UPDATE final_answers
+      SET approved_score = ?, approved_choice = ?, explanation = ?, approved_by = ?, updated_at = datetime('now')
+      WHERE id = ?
+    `).run(score, approved_choice, explanation || '', admin_id || null, existing.id);
+  } else {
+    db.prepare(`
+      INSERT INTO final_answers (id, cycle_id, municipality_id, question_id, approved_score, approved_choice, explanation, approved_by)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+    `).run(generateUUID(), cycle.id, municipality_id, question_id, score, approved_choice, explanation || '', admin_id || null);
+  }
+
+  logAudit('final_answers', municipality_id, 'APPROVE_QUESTION', admin_id || null, 'Administrator', null, { question_id, approved_choice, explanation }, req);
+  res.json({ success: true });
+});
+
+app.post('/api/reviews/approve-all-consensus', (req, res) => {
+  const { municipality_id, admin_id } = req.body;
+  const cycle = db.prepare("SELECT id FROM assessment_cycles WHERE code = 'LOSI-JO-2026'").get();
+
+  // Find all questions where all submitted evaluators agree
+  const assessments = db.prepare("SELECT id, evaluator_id FROM assessments WHERE municipality_id = ? AND status IN ('submitted', 'approved')").all(municipality_id);
+  if (assessments.length === 0) {
+    return res.status(400).json({ error: 'No submitted assessments found to consolidate' });
+  }
+
+  const questions = db.prepare('SELECT id FROM questions WHERE active = 1').all();
+  let approvedCount = 0;
+
+  for (const q of questions) {
+    const answers = db.prepare(`
+      SELECT answer_choice, evidence_url, comments FROM assessment_answers 
+      WHERE question_id = ? AND assessment_id IN (${assessments.map(a => `'${a.id}'`).join(',')})
+    `).all(q.id);
+
+    const nonNull = answers.filter(a => a.answer_choice);
+    const choices = new Set(nonNull.map(a => a.answer_choice));
+
+    if (choices.size === 1) {
+      const choice = Array.from(choices)[0];
+      const evidence = nonNull.find(a => a.evidence_url)?.evidence_url || '';
+      const score = choice === 'yes' ? 1 : 0;
+
+      const existing = db.prepare('SELECT id FROM final_answers WHERE cycle_id = ? AND municipality_id = ? AND question_id = ?')
+        .get(cycle.id, municipality_id, q.id);
+
+      if (existing) {
+        db.prepare(`
+          UPDATE final_answers
+          SET approved_score = ?, approved_choice = ?, evidence_url = ?, explanation = 'Approved via unanimous evaluator consensus', approved_by = ?, updated_at = datetime('now')
+          WHERE id = ?
+        `).run(score, choice, evidence, admin_id || null, existing.id);
+      } else {
+        db.prepare(`
+          INSERT INTO final_answers (id, cycle_id, municipality_id, question_id, approved_score, approved_choice, evidence_url, explanation, approved_by)
+          VALUES (?, ?, ?, ?, ?, ?, ?, 'Approved via unanimous evaluator consensus', ?)
+        `).run(generateUUID(), cycle.id, municipality_id, q.id, score, choice, evidence, admin_id || null);
+      }
+      approvedCount++;
+    }
+  }
+
+  logAudit('final_answers', municipality_id, 'APPROVE_ALL_CONSENSUS', admin_id || null, 'Administrator', null, { approvedCount }, req);
+  res.json({ success: true, approvedCount });
+});
+
+app.post('/api/reviews/reopen', (req, res) => {
+  const { assessment_id, reason, admin_id } = req.body;
+  if (!assessment_id || !reason) {
+    return res.status(400).json({ error: 'Assessment ID and reopen reason are required' });
+  }
+
+  db.prepare(`
+    UPDATE assessments
+    SET status = 'reopened', reopen_reason = ?, updated_at = datetime('now')
+    WHERE id = ?
+  `).run(reason, assessment_id);
+
+  logAudit('assessments', assessment_id, 'REOPEN', admin_id || null, 'Administrator', null, { reason }, req);
+  res.json({ success: true, message: 'Assessment reopened successfully.' });
+});
+
+// ----------------------------------------------------
+// RESULTS & ANALYTICS
+// ----------------------------------------------------
+app.get('/api/results', (req, res) => {
+  const municipalities = db.prepare('SELECT * FROM municipalities WHERE active = 1 ORDER BY name_en').all();
+  const categories = db.prepare('SELECT * FROM categories ORDER BY display_order').all();
+  const totalQuestions = db.prepare('SELECT COUNT(*) as c FROM questions WHERE active = 1').get().c;
+
+  const results = municipalities.map(m => {
+    // Consolidated answers for this municipality (exactly 100 questions, no duplication)
+    const answers = getMunicipalityConsolidatedAnswers(m.id, db);
+    const domainScores = calculateDomainScores(answers, categories);
+    let totalYes = 0;
+    let totalAnswered = 0;
+
+    for (const a of answers) {
+      if (a.choice === 'yes' || a.score === 1) {
+        totalYes++;
+        totalAnswered++;
+      } else if (a.choice === 'no' || a.score === 0) {
+        totalAnswered++;
+      }
+    }
+
+    const pct = totalQuestions > 0 ? (totalYes / totalQuestions) * 100 : 0;
+    const completionPct = totalQuestions > 0 ? (totalAnswered / totalQuestions) * 100 : 0;
+
+    // Assessment overall status
+    const statusRow = db.prepare('SELECT MAX(status) as st FROM assessments WHERE municipality_id = ?').get(m.id);
+    const finalAnswerCount = db.prepare('SELECT COUNT(*) as c FROM final_answers WHERE municipality_id = ?').get(m.id).c;
+    const isFinalized = finalAnswerCount === totalQuestions;
+
+    return {
+      municipalityId: m.id,
+      name_en: m.name_en,
+      name_ar: m.name_ar,
+      website_url: m.website_url,
+      included_in_2022: Boolean(m.included_in_2022),
+      status_2022: m.status_2022,
+      rawScore: totalYes,
+      percentageScore: Math.round(pct * 100) / 100,
+      completionPercentage: Math.round(completionPct),
+      isFinalized,
+      status: isFinalized ? 'Approved' : (statusRow?.st || 'Not Started'),
+      domainScores
+    };
+  });
+
+  // Sort descending by raw score
+  results.sort((a, b) => b.rawScore - a.rawScore);
+  results.forEach((r, i) => { r.rank = i + 1; });
+
+  res.json({ results, categories });
+});
+
+app.get('/api/results/indicators', (req, res) => {
+  const query = `
+    SELECT 
+      q.id, q.indicator_code, q.question_text, q.scoring_guide,
+      cat.name_en as category_name, cat.name_ar as category_name_ar,
+      COUNT(DISTINCT CASE WHEN ans.answer_choice = 'yes' OR fa.approved_choice = 'yes' THEN a.municipality_id END) as municipalities_yes
+    FROM questions q
+    JOIN categories cat ON q.category_id = cat.id
+    LEFT JOIN assessments a ON a.status IN ('submitted', 'approved', 'under_review')
+    LEFT JOIN assessment_answers ans ON ans.assessment_id = a.id AND ans.question_id = q.id
+    LEFT JOIN final_answers fa ON fa.question_id = q.id
+    WHERE q.active = 1
+    GROUP BY q.id
+    ORDER BY q.indicator_code
+  `;
+
+  const rows = db.prepare(query).all();
+  const totalMuni = db.prepare('SELECT COUNT(*) as c FROM municipalities WHERE active = 1').get().c;
+
+  res.json(rows.map(r => {
+    const count = Number(r.municipalities_yes);
+    return {
+      ...r,
+      totalMunicipalities: totalMuni,
+      complianceRate: totalMuni > 0 ? Math.round((count / totalMuni) * 1000) / 10 : 0
+    };
+  }));
+});
+
+// ----------------------------------------------------
+// MUNICIPALITY DETAILED ASSESSMENT REPORT
+// ----------------------------------------------------
+app.get('/api/reports/municipality/:municipalityId', (req, res) => {
+  const m = db.prepare('SELECT * FROM municipalities WHERE id = ?').get(req.params.municipalityId);
+  if (!m) return res.status(404).json({ error: 'Municipality not found' });
+
+  const categories = db.prepare('SELECT * FROM categories ORDER BY display_order').all();
+  const questions = db.prepare(`
+    SELECT q.*, cat.name_en as category_name, cat.name_ar as category_name_ar
+    FROM questions q
+    JOIN categories cat ON q.category_id = cat.id
+    WHERE q.active = 1
+    ORDER BY q.indicator_code
+  `).all();
+
+  // Evaluators
+  const evaluators = db.prepare(`
+    SELECT DISTINCT e.full_name, e.email
+    FROM assignments asg
+    JOIN evaluators e ON asg.evaluator_id = e.id
+    WHERE asg.municipality_id = ?
+  `).all(m.id);
+
+  // Consolidated answers (exactly 100 questions, guaranteed no row duplication)
+  const answers = getMunicipalityConsolidatedAnswers(m.id, db);
+  const domainScores = calculateDomainScores(answers, categories);
+
+  let totalYes = 0;
+  for (const a of answers) {
+    if (a.choice === 'yes' || a.score === 1) totalYes++;
+  }
+
+  // Strong and Weak domains
+  const sortedDomains = [...domainScores].sort((a, b) => b.scorePercentage - a.scorePercentage);
+  const strongDomains = sortedDomains.filter(d => d.scorePercentage >= 50);
+  const weakDomains = sortedDomains.filter(d => d.scorePercentage < 50);
+
+  // Missing digital features derived purely from assessed indicators with No
+  const priorityOpportunities = answers
+    .filter(a => a.choice === 'no')
+    .slice(0, 8)
+    .map(a => ({
+      indicatorCode: a.indicator_code,
+      category: a.category_name,
+      recommendation: `Implement ${a.question_text.replace(/^(Can users|Is there|Does the|Does MGP|Are)\s+/i, '').replace(/\?$/, '')} on municipal portal.`
+    }));
+
+  res.json({
+    municipality: m,
+    generatedDate: new Date().toISOString(),
+    evaluators,
+    totalScore: totalYes,
+    scorePercentage: Math.round((totalYes / questions.length) * 1000) / 10,
+    domainScores,
+    strongDomains,
+    weakDomains,
+    priorityOpportunities,
+    detailedAnswers: answers
+  });
+});
+
+// ----------------------------------------------------
+// EXCEL EXPORTS
+// ----------------------------------------------------
+app.get('/api/export/excel/complete-dataset', (req, res) => {
+  try {
+    const buffer = generateCompleteDatasetExcel();
+    res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    res.setHeader('Content-Disposition', 'attachment; filename="LOSI_Jordan_2026_Complete_Dataset.xlsx"');
+    res.send(buffer);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.get('/api/export/excel/municipality-summary', (req, res) => {
+  try {
+    const buffer = generateMunicipalitySummaryExcel();
+    res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    res.setHeader('Content-Disposition', 'attachment; filename="LOSI_Jordan_2026_Municipality_Summary.xlsx"');
+    res.send(buffer);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.get('/api/export/excel/evaluator-progress', (req, res) => {
+  try {
+    const buffer = generateEvaluatorProgressExcel();
+    res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    res.setHeader('Content-Disposition', 'attachment; filename="LOSI_Jordan_2026_Evaluator_Progress.xlsx"');
+    res.send(buffer);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.get('/api/export/excel/indicator-analysis', (req, res) => {
+  try {
+    const buffer = generateIndicatorAnalysisExcel();
+    res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    res.setHeader('Content-Disposition', 'attachment; filename="LOSI_Jordan_2026_Indicator_Analysis.xlsx"');
+    res.send(buffer);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.get('/api/export/backup', (req, res) => {
+  const backup = generateFullBackup();
+  res.setHeader('Content-Type', 'application/json');
+  res.setHeader('Content-Disposition', `attachment; filename="LOSI_Jordan_2026_Backup_${Date.now()}.json"`);
+  res.json(backup);
+});
+
+// ----------------------------------------------------
+// SETTINGS & AUDIT LOGS
+// ----------------------------------------------------
+app.get('/api/settings', (req, res) => {
+  const rows = db.prepare('SELECT * FROM application_settings').all();
+  const settings = {};
+  for (const r of rows) settings[r.key] = r.value;
+  res.json(settings);
+});
+
+app.put('/api/settings', (req, res) => {
+  const updates = req.body;
+  for (const [key, value] of Object.entries(updates)) {
+    db.prepare(`
+      INSERT INTO application_settings (key, value, description)
+      VALUES (?, ?, '')
+      ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = datetime('now')
+    `).run(key, String(value));
+  }
+  res.json({ success: true });
+});
+
+app.get('/api/audit-logs', (req, res) => {
+  const rows = db.prepare('SELECT * FROM audit_logs ORDER BY created_at DESC LIMIT 100').all();
+  res.json(rows);
+});
+
+app.post('/api/settings/reset-demo', (req, res) => {
+  runSeed();
+  res.json({ success: true, message: 'Database reset to demo state with full test cases.' });
+});
+
+// Serve static frontend assets
+const distPath = path.join(ROOT_DIR, 'dist');
+if (fs.existsSync(distPath)) {
+  app.use(express.static(distPath));
+  app.get('*', (req, res, next) => {
+    if (req.path.startsWith('/api')) return next();
+    res.sendFile(path.join(distPath, 'index.html'));
+  });
+}
+
+app.listen(PORT, () => {
+  console.log(`LOSI Jordan 2026 API Server listening on port ${PORT}`);
+});

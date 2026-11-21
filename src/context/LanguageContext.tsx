@@ -1,0 +1,214 @@
+import React, { createContext, useContext, useState, useEffect } from 'react';
+
+type Language = 'en' | 'ar';
+
+interface LanguageContextType {
+  language: Language;
+  setLanguage: (lang: Language) => void;
+  dir: 'ltr' | 'rtl';
+  t: (key: string) => string;
+}
+
+const translations: Record<Language, Record<string, string>> = {
+  en: {
+    // Platform Titles
+    'app.title': 'LOSI Jordan 2026',
+    'app.subtitle': 'Local Online Service Index Assessment Platform',
+    'app.country': 'Hashemite Kingdom of Jordan',
+    
+    // Navigation
+    'nav.dashboard': 'Dashboard',
+    'nav.municipalities': 'Municipalities',
+    'nav.assessments': 'Assessments',
+    'nav.questions': 'Questions (100)',
+    'nav.evaluators': 'Evaluators',
+    'nav.assignments': 'Assignments',
+    'nav.reviews': 'Multi-Evaluator Reviews',
+    'nav.results': 'Results & Analytics',
+    'nav.reports': 'Reports & Export',
+    'nav.settings': 'Settings',
+    'nav.my_assignments': 'My Assigned Municipalities',
+    'nav.my_results': 'My Evaluation Results',
+    'nav.raci_matrix': 'Permissions & RACI Matrix',
+    'nav.logout': 'Sign Out',
+
+    // Dashboard KPIs
+    'kpi.total_municipalities': 'Total Municipalities',
+    'kpi.active_evaluators': 'Active Evaluators',
+    'kpi.total_assessments': 'Total Assessments',
+    'kpi.completed_assessments': 'Completed Evaluations',
+    'kpi.in_progress': 'In Progress',
+    'kpi.pending_reviews': 'Pending Reviews',
+    'kpi.overall_completion': 'Overall Completion',
+
+    // Statuses
+    'status.not_started': 'Not Started',
+    'status.in_progress': 'In Progress',
+    'status.submitted': 'Submitted',
+    'status.under_review': 'Under Review',
+    'status.approved': 'Approved',
+    'status.reopened': 'Reopened',
+    'status.active': 'Active',
+    'status.pending': 'Pending Invitation',
+    'status.action_required': 'Action Required',
+
+    // Categories
+    'cat.Services': 'Services',
+    'cat.Content': 'Content',
+    'cat.Participation': 'Participation',
+    'cat.E-Government Literacy': 'E-Government Literacy',
+    'cat.Technical': 'Technical',
+    'cat.Institutional Framework': 'Institutional Framework',
+
+    // General Actions & Labels
+    'action.save': 'Save',
+    'action.saving': 'Saving...',
+    'action.saved': 'All changes saved',
+    'action.submit': 'Submit Evaluation',
+    'action.cancel': 'Cancel',
+    'action.edit': 'Edit',
+    'action.delete': 'Delete',
+    'action.add': 'Add',
+    'action.assign': 'Assign Evaluators',
+    'action.view_report': 'View Report',
+    'action.download_pdf': 'Download PDF Report',
+    'action.export_excel': 'Export Excel',
+    'action.search': 'Search...',
+    'action.filter': 'Filter',
+    'action.all': 'All',
+    'action.yes': 'Yes (1)',
+    'action.no': 'No (0)',
+    'action.unanswered': 'Not Yet Assessed',
+    'action.evidence_url': 'Evidence URL (Reference)',
+    'action.comments': 'Evaluator Comments & Notes',
+    'action.scoring_guide': 'Detailed Scoring Guide',
+    'action.next': 'Next Question',
+    'action.prev': 'Previous Question',
+    'action.leave_continue': 'Save & Return Later',
+    
+    // Evaluation Form
+    'form.progress': 'Evaluation Progress',
+    'form.unanswered_warning': 'Please provide an answer for all indicators before final submission.',
+    'form.submit_confirm': 'Are you sure you want to submit? Once submitted, the assessment becomes locked for administrator review.',
+    'form.missing_evidence_warning': 'Indicator marked as Yes: It is strongly recommended to provide an official Evidence URL.'
+  },
+  ar: {
+    // Platform Titles
+    'app.title': 'مؤشر الخدمات الإلكترونية المحلية للأردن 2026',
+    'app.subtitle': 'منصة تقييم الخدمات الإلكترونية والحضور الرقمي للبلديات الأردنية (LOSI)',
+    'app.country': 'المملكة الأردنية الهاشمية',
+    
+    // Navigation
+    'nav.dashboard': 'لوحة المعلومات',
+    'nav.municipalities': 'البلديات والسلطات (15)',
+    'nav.assessments': 'التقييمات',
+    'nav.questions': 'الأسئلة والمعايير (100)',
+    'nav.evaluators': 'المقيّمون',
+    'nav.assignments': 'توزيع المهام',
+    'nav.reviews': 'مراجعة المقيّمين والاعتماد',
+    'nav.results': 'النتائج والترتيب والتحليلات',
+    'nav.reports': 'التقارير والتصدير',
+    'nav.settings': 'الإعدادات',
+    'nav.my_assignments': 'البلديات الموكلة إليّ',
+    'nav.my_results': 'نتائج تقييماتي وتقاريري',
+    'nav.raci_matrix': 'مصفوفة الصلاحيات والحوكمة (RACI)',
+    'nav.logout': 'تسجيل الخروج',
+
+    // Dashboard KPIs
+    'kpi.total_municipalities': 'إجمالي البلديات',
+    'kpi.active_evaluators': 'المقيّمون المعتمدون',
+    'kpi.total_assessments': 'إجمالي التقييمات',
+    'kpi.completed_assessments': 'التقييمات المكتملة',
+    'kpi.in_progress': 'قيد التقييم',
+    'kpi.pending_reviews': 'بانتظار المراجعة والاعتماد',
+    'kpi.overall_completion': 'نسبة الإنجاز الإجمالية',
+
+    // Statuses
+    'status.not_started': 'لم تبدأ',
+    'status.in_progress': 'قيد الإجراء',
+    'status.submitted': 'تم الإرسال',
+    'status.under_review': 'قيد المراجعة',
+    'status.approved': 'معتمد نهائياً',
+    'status.reopened': 'أعيد للتدقيق',
+    'status.active': 'مفعّل',
+    'status.pending': 'بانتظار الدعوة',
+    'status.action_required': 'يتطلب مراجعة البيانات',
+
+    // Categories
+    'cat.Services': 'الخدمات الإلكترونية',
+    'cat.Content': 'المحتوى الرقمي',
+    'cat.Participation': 'المشاركة الإلكترونية',
+    'cat.E-Government Literacy': 'محو الأمية الرقمية والوعي',
+    'cat.Technical': 'الجانب التقني',
+    'cat.Institutional Framework': 'الإطار المؤسسي والتشريعي',
+
+    // General Actions & Labels
+    'action.save': 'حفظ',
+    'action.saving': 'جارٍ الحفظ...',
+    'action.saved': 'تم حفظ كافة التغييرات',
+    'action.submit': 'إرسال التقييم النهائي',
+    'action.cancel': 'إلغاء',
+    'action.edit': 'تعديل',
+    'action.delete': 'حذف',
+    'action.add': 'إضافة',
+    'action.assign': 'تكليف المقيّمين',
+    'action.view_report': 'عرض التقرير',
+    'action.download_pdf': 'تحميل تقرير PDF',
+    'action.export_excel': 'تصدير إكسل',
+    'action.search': 'بحث...',
+    'action.filter': 'تصفية',
+    'action.all': 'الكل',
+    'action.yes': 'نعم (1)',
+    'action.no': 'لا (0)',
+    'action.unanswered': 'لم يقيّم بعد',
+    'action.evidence_url': 'رابط الدليل / المرجع الرقمي',
+    'action.comments': 'ملاحظات وتوضيحات المقيّم',
+    'action.scoring_guide': 'دليل وتعليمات التقييم التفصيلية',
+    'action.next': 'السؤال التالي',
+    'action.prev': 'السؤال السابق',
+    'action.leave_continue': 'حفظ والمتابعة لاحقاً',
+
+    // Evaluation Form
+    'form.progress': 'مستوى إنجاز التقييم',
+    'form.unanswered_warning': 'يرجى الإجابة على جميع المعايير الـ 100 قبل تقديم التقييم النهائي.',
+    'form.submit_confirm': 'هل أنت متأكد من تقديم التقييم النهائي؟ بمجرد الإرسال، سيتم قفل التقييم ونقله للمراجعة الإدارية.',
+    'form.missing_evidence_warning': 'عند اختيار نعم، يوصى بشدة بإرفاق رابط الدليل أو المرجع الرسمي.'
+  }
+};
+
+const LanguageContext = createContext<LanguageContextType>({
+  language: 'en',
+  setLanguage: () => {},
+  dir: 'ltr',
+  t: (key: string) => key
+});
+
+export const LanguageProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const [language, setLanguageState] = useState<Language>(() => {
+    return (localStorage.getItem('losi_language') as Language) || 'en';
+  });
+
+  const dir = language === 'ar' ? 'rtl' : 'ltr';
+
+  useEffect(() => {
+    localStorage.setItem('losi_language', language);
+    document.documentElement.lang = language;
+    document.documentElement.dir = dir;
+  }, [language, dir]);
+
+  const setLanguage = (lang: Language) => {
+    setLanguageState(lang);
+  };
+
+  const t = (key: string): string => {
+    return translations[language][key] || translations['en'][key] || key;
+  };
+
+  return (
+    <LanguageContext.Provider value={{ language, setLanguage, dir, t }}>
+      {children}
+    </LanguageContext.Provider>
+  );
+};
+
+export const useLanguage = () => useContext(LanguageContext);
