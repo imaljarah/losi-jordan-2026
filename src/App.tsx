@@ -17,6 +17,7 @@ import { ReportsExport } from './pages/ReportsExport';
 import { Settings } from './pages/Settings';
 import { EvaluatorResults } from './pages/EvaluatorResults';
 import { RaciMatrix } from './components/RaciMatrix';
+import { Analytics2022 } from './pages/Analytics2022';
 import { Login } from './pages/Login';
 
 export const App: React.FC = () => {
@@ -98,6 +99,9 @@ export const App: React.FC = () => {
 
             {/* Platform Permissions & Governance RACI Matrix (Accessible to Admin & Evaluator) */}
             {currentTab === 'raci_matrix' && <RaciMatrix />}
+
+            {/* 2022 Study Benchmark & Longitudinal Analytics (Accessible to Admin & Evaluator) */}
+            {currentTab === 'analytics_2022' && <Analytics2022 />}
 
             {/* Evaluator-Specific Scoped Views */}
             {currentTab === 'my_assignments' && (

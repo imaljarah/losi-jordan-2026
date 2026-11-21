@@ -16,7 +16,8 @@ import {
   ArrowRight,
   ExternalLink,
   ShieldCheck,
-  LogOut
+  LogOut,
+  History
 } from 'lucide-react';
 
 interface SidebarProps {
@@ -39,6 +40,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ currentTab, onSelectTab, isOpe
     { id: 'assignments', label: t('nav.assignments'), icon: UserCheck },
     { id: 'reviews', label: t('nav.reviews'), icon: GitMerge, badge: 'Reconcile' },
     { id: 'results', label: t('nav.results'), icon: BarChart3 },
+    { id: 'analytics_2022', label: t('nav.analytics_2022'), icon: History, badge: '2022' },
     { id: 'reports', label: t('nav.reports'), icon: FileSpreadsheet },
     { id: 'raci_matrix', label: t('nav.raci_matrix'), icon: ShieldCheck },
     { id: 'settings', label: t('nav.settings'), icon: Settings },
@@ -47,6 +49,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ currentTab, onSelectTab, isOpe
   const evaluatorNavItems = [
     { id: 'my_assignments', label: t('nav.my_assignments'), icon: ClipboardList },
     { id: 'my_results', label: t('nav.my_results'), icon: BarChart3 },
+    { id: 'analytics_2022', label: t('nav.analytics_2022'), icon: History, badge: '2022' },
     { id: 'questions_reference', label: t('nav.questions'), icon: HelpCircle, badge: '100' },
     { id: 'raci_matrix', label: t('nav.raci_matrix'), icon: ShieldCheck },
   ];

@@ -1241,6 +1241,132 @@ app.get('/api/export/backup', (req, res) => {
 });
 
 // ----------------------------------------------------
+// 2022 STUDY ANALYTICS & LONGITUDINAL BENCHMARK
+// ----------------------------------------------------
+app.get('/api/analytics/2022-report', (req, res) => {
+  try {
+    const reportPath = path.join(ROOT_DIR, 'data', 'losi_2022_report_data.json');
+    if (fs.existsSync(reportPath)) {
+      const reportData = JSON.parse(fs.readFileSync(reportPath, 'utf8'));
+      return res.json(reportData);
+    }
+    return res.status(404).json({ error: '2022 report dataset not found' });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.get('/api/analytics/comparative-2022-2026', (req, res) => {
+  try {
+    const reportPath = path.join(ROOT_DIR, 'data', 'losi_2022_report_data.json');
+    if (!fs.existsSync(reportPath)) {
+      return res.status(404).json({ error: '2022 report dataset not found' });
+    }
+    const report2022 = JSON.parse(fs.readFileSync(reportPath, 'utf8'));
+    
+    // Get current 2026 results
+    const municipalities = db.prepare('SELECT * FROM municipalities WHERE active = 1 ORDER BY name_en').all();
+    const totalQuestions = db.prepare('SELECT COUNT(*) as c FROM questions WHERE active = 1').get().c;
+
+    const matched2026 = [];
+    const new2026 = [];
+
+    // Map 2022 cities by lowercase English name
+    const map2022 = {};
+    for (const c of report2022.cities_2022) {
+      const key = c.city_en.toLowerCase().replace(/[^a-z]/g, '');
+      map2022[key] = c;
+    }
+
+    for (const m of municipalities) {
+      const answers = getMunicipalityConsolidatedAnswers(m.id, db);
+      let totalYes = 0;
+      for (const a of answers) {
+        if (a.choice === 'yes' || a.score === 1) totalYes++;
+      }
+      const score2026Pct = totalQuestions > 0 ? (totalYes / totalQuestions) * 100 : 0;
+      const normalizedScore2026 = Math.round(score2026Pct * 10) / 10;
+
+      // Match with 2022
+      const key = m.name_en.toLowerCase().replace(/[^a-z]/g, '');
+      const match2022 = map2022[key];
+
+      if (match2022) {
+        const deltaPct = Math.round((normalizedScore2026 - match2022.score_pct) * 10) / 10;
+        matched2026.push({
+          municipalityId: m.id,
+          name_en: m.name_en,
+          name_ar: m.name_ar,
+          score_2022: match2022.score,
+          score_2022_pct: match2022.score_pct,
+          rank_2022: match2022.rank,
+          losi_group_2022: match2022.losi_group,
+          score_2026_pct: normalizedScore2026,
+          raw_score_2026: totalYes,
+          delta_pct: deltaPct,
+          trend: deltaPct > 0 ? 'up' : (deltaPct < 0 ? 'down' : 'stable'),
+          population: match2022.population,
+          region: match2022.region,
+          type: match2022.type
+        });
+      } else {
+        new2026.push({
+          municipalityId: m.id,
+          name_en: m.name_en,
+          name_ar: m.name_ar,
+          score_2026_pct: normalizedScore2026,
+          raw_score_2026: totalYes,
+          entity_type: m.entity_type,
+          cohort: '2026 New Cohort'
+        });
+      }
+    }
+
+    // Sort matched by 2026 score descending
+    matched2026.sort((a, b) => b.score_2026_pct - a.score_2026_pct);
+    matched2026.forEach((m, i) => { m.rank_2026 = i + 1; });
+
+    // Aggregate statistics
+    const avgScore2022Matched = matched2026.length > 0
+      ? Math.round((matched2026.reduce((acc, c) => acc + c.score_2022_pct, 0) / matched2026.length) * 10) / 10
+      : 0;
+    const avgScore2026Matched = matched2026.length > 0
+      ? Math.round((matched2026.reduce((acc, c) => acc + c.score_2026_pct, 0) / matched2026.length) * 10) / 10
+      : 0;
+    const avgDelta = Math.round((avgScore2026Matched - avgScore2022Matched) * 10) / 10;
+
+    res.json({
+      metadata: report2022.metadata,
+      distribution_2022: report2022.distribution_2022,
+      maturity_levels_definition: report2022.maturity_levels_definition,
+      all_cities_2022: report2022.cities_2022,
+      subgroup_rankings_2022: report2022.subgroup_rankings_2022,
+      indicator_implementation_rates_2022: report2022.indicator_implementation_rates_2022,
+      national_context_egdi: report2022.national_context_egdi,
+      national_context_epi: report2022.national_context_epi,
+      amman_losi_2020_benchmark: report2022.amman_losi_2020_benchmark,
+      strategic_recommendations_2022: report2022.strategic_recommendations_2022,
+      services_excluded_at_local_level: report2022.services_excluded_at_local_level,
+      longitudinal_comparison: {
+        matched_municipalities: matched2026,
+        new_municipalities: new2026,
+        summary: {
+          total_surveyed_2022: report2022.cities_2022.length,
+          total_surveyed_2026: municipalities.length,
+          repeat_cohort_count: matched2026.length,
+          new_cohort_count: new2026.length,
+          avg_score_2022_repeat: avgScore2022Matched,
+          avg_score_2026_repeat: avgScore2026Matched,
+          average_growth_delta: avgDelta
+        }
+      }
+    });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// ----------------------------------------------------
 // SETTINGS & AUDIT LOGS
 // ----------------------------------------------------
 app.get('/api/settings', (req, res) => {

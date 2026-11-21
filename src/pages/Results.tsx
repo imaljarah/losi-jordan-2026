@@ -14,7 +14,8 @@ import {
   Layers,
   FileText,
   Search,
-  Filter
+  Filter,
+  History
 } from 'lucide-react';
 
 interface ResultsProps {
@@ -98,13 +99,22 @@ export const Results: React.FC<ResultsProps> = ({ onNavigate }) => {
           </p>
         </div>
 
-        <button
-          onClick={() => onNavigate('reports')}
-          className="inline-flex items-center px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-bold shadow-sm transition-colors space-x-1.5 rtl:space-x-reverse"
-        >
-          <Download className="w-3.5 h-3.5" />
-          <span>Export Excel Dataset</span>
-        </button>
+        <div className="flex items-center space-x-2 rtl:space-x-reverse">
+          <button
+            onClick={() => onNavigate('analytics_2022')}
+            className="inline-flex items-center px-3.5 py-2 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 rounded-lg text-xs font-bold transition-colors space-x-1.5 rtl:space-x-reverse cursor-pointer shadow-sm"
+          >
+            <History className="w-3.5 h-3.5 text-indigo-600" />
+            <span>2022 Benchmark & Analytics</span>
+          </button>
+          <button
+            onClick={() => onNavigate('reports')}
+            className="inline-flex items-center px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-bold shadow-sm transition-colors space-x-1.5 rtl:space-x-reverse"
+          >
+            <Download className="w-3.5 h-3.5" />
+            <span>Export Excel Dataset</span>
+          </button>
+        </div>
       </div>
 
       {/* Tabs */}

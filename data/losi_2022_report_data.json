@@ -1,0 +1,516 @@
+{
+  "metadata": {
+    "title": "Application of Local Online Service Index (LOSI) Methodology in Jordan (2022)",
+    "publication_date": "2022-07-27",
+    "authors": [
+      { "name": "Ayman Alarabiat", "institution": "Al-Balqa' Applied University (BAU)" },
+      { "name": "Demetrios Sarantis", "institution": "UNU-EGOV" }
+    ],
+    "supervision": "UN DESA DPIDG & UNU-EGOV",
+    "total_cities_surveyed": 19,
+    "total_indicators_evaluated": 70,
+    "total_indicators_standard": 86,
+    "indicators_excluded_local": 16,
+    "survey_period": "June - July 2021"
+  },
+  "maturity_levels_definition": [
+    { "level": "Very High", "range": "0.75 - 1.00", "color": "#10B981" },
+    { "level": "High", "range": "0.50 - 0.75", "color": "#3B82F6" },
+    { "level": "Middle", "range": "0.25 - 0.50", "color": "#F59E0B" },
+    { "level": "Low", "range": "0.00 - 0.25", "color": "#EF4444" }
+  ],
+  "distribution_2022": [
+    { "level": "High", "count": 1, "percentage": 5.26, "color": "#3B82F6" },
+    { "level": "Middle", "count": 5, "percentage": 26.32, "color": "#F59E0B" },
+    { "level": "Low", "count": 13, "percentage": 68.42, "color": "#EF4444" },
+    { "level": "Very High", "count": 0, "percentage": 0.0, "color": "#10B981" }
+  ],
+  "cities_2022": [
+    {
+      "rank": 1,
+      "city_en": "Amman",
+      "city_ar": "أمانة عمان الكبرى",
+      "score": 0.57,
+      "score_pct": 57.0,
+      "type": "Capital / Governorate Centre",
+      "losi_group": "High LOSI",
+      "region": "Central",
+      "population": 3908123,
+      "included_in_2026": true,
+      "id_2026": "mun-09"
+    },
+    {
+      "rank": 2,
+      "city_en": "Irbid",
+      "city_ar": "بلدية إربد الكبرى",
+      "score": 0.36,
+      "score_pct": 36.0,
+      "type": "Governorate Centre",
+      "losi_group": "Middle LOSI",
+      "region": "Northern",
+      "population": 951452,
+      "included_in_2026": true,
+      "id_2026": "mun-02"
+    },
+    {
+      "rank": 3,
+      "city_en": "AlZarqa",
+      "city_ar": "بلدية الزرقاء",
+      "score": 0.34,
+      "score_pct": 34.0,
+      "type": "Governorate Centre",
+      "losi_group": "Middle LOSI",
+      "region": "Central",
+      "population": 731255,
+      "included_in_2026": false,
+      "id_2026": null
+    },
+    {
+      "rank": 3,
+      "city_en": "AlMafraq",
+      "city_ar": "بلدية المفرق الكبرى",
+      "score": 0.34,
+      "score_pct": 34.0,
+      "type": "Governorate Centre",
+      "losi_group": "Middle LOSI",
+      "region": "Eastern",
+      "population": 142401,
+      "included_in_2026": false,
+      "id_2026": null
+    },
+    {
+      "rank": 5,
+      "city_en": "Maan",
+      "city_ar": "بلدية معان الكبرى",
+      "score": 0.31,
+      "score_pct": 31.0,
+      "type": "Governorate Centre",
+      "losi_group": "Middle LOSI",
+      "region": "Southern",
+      "population": 47200,
+      "included_in_2026": true,
+      "id_2026": "mun-13"
+    },
+    {
+      "rank": 6,
+      "city_en": "AlQuweera",
+      "city_ar": "بلدية القويرة الجديدة",
+      "score": 0.29,
+      "score_pct": 29.0,
+      "type": "District Centre",
+      "losi_group": "Low LOSI",
+      "region": "Southern",
+      "population": 25496,
+      "included_in_2026": false,
+      "id_2026": null
+    },
+    {
+      "rank": 7,
+      "city_en": "AlHashmiyyeh",
+      "city_ar": "بلدية الهاشمية الجديدة",
+      "score": 0.21,
+      "score_pct": 21.0,
+      "type": "District Centre",
+      "losi_group": "Low LOSI",
+      "region": "Central",
+      "population": 91198,
+      "included_in_2026": false,
+      "id_2026": null
+    },
+    {
+      "rank": 7,
+      "city_en": "Jerash",
+      "city_ar": "بلدية جرش الكبرى",
+      "score": 0.21,
+      "score_pct": 21.0,
+      "type": "Governorate Centre",
+      "losi_group": "Low LOSI",
+      "region": "Northern",
+      "population": 111976,
+      "included_in_2026": true,
+      "id_2026": "mun-03"
+    },
+    {
+      "rank": 9,
+      "city_en": "AlFuhays",
+      "city_ar": "بلدية الفحيص",
+      "score": 0.20,
+      "score_pct": 20.0,
+      "type": "District Centre",
+      "losi_group": "Low LOSI",
+      "region": "Central",
+      "population": 21413,
+      "included_in_2026": true,
+      "id_2026": "mun-12"
+    },
+    {
+      "rank": 9,
+      "city_en": "Madaba",
+      "city_ar": "بلدية مأدبا الكبرى",
+      "score": 0.20,
+      "score_pct": 20.0,
+      "type": "Governorate Centre",
+      "losi_group": "Low LOSI",
+      "region": "Central",
+      "population": 169347,
+      "included_in_2026": true,
+      "id_2026": "mun-05"
+    },
+    {
+      "rank": 9,
+      "city_en": "AlDolail",
+      "city_ar": "بلدية الظليل",
+      "score": 0.20,
+      "score_pct": 20.0,
+      "type": "District Centre",
+      "losi_group": "Low LOSI",
+      "region": "Central",
+      "population": 57655,
+      "included_in_2026": true,
+      "id_2026": "mun-10"
+    },
+    {
+      "rank": 9,
+      "city_en": "Sahab",
+      "city_ar": "بلدية سحاب",
+      "score": 0.20,
+      "score_pct": 20.0,
+      "type": "District Centre",
+      "losi_group": "Low LOSI",
+      "region": "Central",
+      "population": 145956,
+      "included_in_2026": false,
+      "id_2026": null
+    },
+    {
+      "rank": 13,
+      "city_en": "Naour",
+      "city_ar": "بلدية ناعور الجديدة",
+      "score": 0.19,
+      "score_pct": 19.0,
+      "type": "District Centre",
+      "losi_group": "Low LOSI",
+      "region": "Central",
+      "population": 79527,
+      "included_in_2026": false,
+      "id_2026": null
+    },
+    {
+      "rank": 13,
+      "city_en": "AlJeeza",
+      "city_ar": "بلدية الجيزة",
+      "score": 0.19,
+      "score_pct": 19.0,
+      "type": "District Centre",
+      "losi_group": "Low LOSI",
+      "region": "Central",
+      "population": 89102,
+      "included_in_2026": true,
+      "id_2026": "mun-04"
+    },
+    {
+      "rank": 13,
+      "city_en": "Ainalbasha",
+      "city_ar": "بلدية عين الباشا",
+      "score": 0.19,
+      "score_pct": 19.0,
+      "type": "District Centre",
+      "losi_group": "Low LOSI",
+      "region": "Central",
+      "population": 122152,
+      "included_in_2026": true,
+      "id_2026": "mun-08"
+    },
+    {
+      "rank": 16,
+      "city_en": "AlRussifah",
+      "city_ar": "بلدية الرصيفة",
+      "score": 0.17,
+      "score_pct": 17.0,
+      "type": "District Centre",
+      "losi_group": "Low LOSI",
+      "region": "Central",
+      "population": 44449,
+      "included_in_2026": true,
+      "id_2026": "mun-07"
+    },
+    {
+      "rank": 16,
+      "city_en": "AlKarak",
+      "city_ar": "بلدية الكرك الكبرى",
+      "score": 0.17,
+      "score_pct": 17.0,
+      "type": "Governorate Centre",
+      "losi_group": "Low LOSI",
+      "region": "Southern",
+      "population": 114750,
+      "included_in_2026": false,
+      "id_2026": null
+    },
+    {
+      "rank": 18,
+      "city_en": "As-Salt",
+      "city_ar": "بلدية السلط الكبرى",
+      "score": 0.16,
+      "score_pct": 16.0,
+      "type": "Governorate Centre",
+      "losi_group": "Low LOSI",
+      "region": "Central",
+      "population": 154164,
+      "included_in_2026": true,
+      "id_2026": "mun-01"
+    },
+    {
+      "rank": 19,
+      "city_en": "Deiralla",
+      "city_ar": "بلدية دير علا الجديدة",
+      "score": 0.11,
+      "score_pct": 11.0,
+      "type": "District Centre",
+      "losi_group": "Low LOSI",
+      "region": "Central",
+      "population": 57786,
+      "included_in_2026": false,
+      "id_2026": null
+    }
+  ],
+  "subgroup_rankings_2022": {
+    "institutional_framework": [
+      { "city": "Amman", "rank": 1 },
+      { "city": "Maan", "rank": 2 },
+      { "city": "Irbid", "rank": 3 },
+      { "city": "AlZarqa", "rank": 3 },
+      { "city": "AlFuhays", "rank": 3 },
+      { "city": "Ainalbasha", "rank": 6 },
+      { "city": "AlMafraq", "rank": 7 },
+      { "city": "AlHashmiyyeh", "rank": 7 },
+      { "city": "Naour", "rank": 7 },
+      { "city": "Sahab", "rank": 7 },
+      { "city": "AlJeeza", "rank": 7 }
+    ],
+    "content_provision": [
+      { "city": "Amman", "rank": 1 },
+      { "city": "AlMafraq", "rank": 1 },
+      { "city": "AlQuweera", "rank": 1 },
+      { "city": "Maan", "rank": 4 },
+      { "city": "AlHashmiyyeh", "rank": 5 },
+      { "city": "Irbid", "rank": 6 },
+      { "city": "AlDolail", "rank": 7 },
+      { "city": "AlJeeza", "rank": 8 },
+      { "city": "AlZarqa", "rank": 9 },
+      { "city": "Madaba", "rank": 9 }
+    ],
+    "services_provision": [
+      { "city": "Amman", "rank": 1 },
+      { "city": "AlZarqa", "rank": 2 },
+      { "city": "Irbid", "rank": 3 },
+      { "city": "Sahab", "rank": 3 }
+    ],
+    "participation_engagement": [
+      { "city": "Amman", "rank": 1 },
+      { "city": "Jerash", "rank": 1 },
+      { "city": "AlMafraq", "rank": 3 },
+      { "city": "AlRussifah", "rank": 3 },
+      { "city": "AlZarqa", "rank": 5 },
+      { "city": "Irbid", "rank": 5 },
+      { "city": "AlFuhays", "rank": 5 },
+      { "city": "AlQuweera", "rank": 5 },
+      { "city": "AlDolail", "rank": 5 },
+      { "city": "Naour", "rank": 5 }
+    ],
+    "technology": [
+      { "city": "Amman", "rank": 1 },
+      { "city": "AlZarqa", "rank": 2 },
+      { "city": "Irbid", "rank": 3 },
+      { "city": "Sahab", "rank": 4 },
+      { "city": "AlMafraq", "rank": 5 },
+      { "city": "Madaba", "rank": 5 },
+      { "city": "AlKarak", "rank": 5 },
+      { "city": "As-Salt", "rank": 8 },
+      { "city": "AlQuweera", "rank": 8 },
+      { "city": "Maan", "rank": 10 },
+      { "city": "AlFuhays", "rank": 10 },
+      { "city": "Ainalbasha", "rank": 10 },
+      { "city": "Naour", "rank": 10 },
+      { "city": "Deiralla", "rank": 10 },
+      { "city": "Jerash", "rank": 10 }
+    ]
+  },
+  "indicator_implementation_rates_2022": {
+    "institutional_framework": [
+      { "indicator": "Organization structure", "rate": 68.42 },
+      { "indicator": "Links for government agencies", "rate": 68.42 },
+      { "indicator": "Names and contacts of heads of department", "rate": 26.32 },
+      { "indicator": "Portal authentication", "rate": 21.05 },
+      { "indicator": "Privacy policy", "rate": 15.79 },
+      { "indicator": "Municipal e-government strategy", "rate": 15.79 },
+      { "indicator": "Rights to access government information", "rate": 5.26 },
+      { "indicator": "Open data policy", "rate": 0.0 }
+    ],
+    "content_sectors": [
+      { "indicator": "Environmental information", "rate": 36.84 },
+      { "indicator": "Sports and culture information", "rate": 31.58 },
+      { "indicator": "Social welfare information", "rate": 26.32 },
+      { "indicator": "Health information", "rate": 21.05 },
+      { "indicator": "Education information", "rate": 15.79 },
+      { "indicator": "Employment information", "rate": 10.53 },
+      { "indicator": "Justice information", "rate": 10.53 }
+    ],
+    "content_day_to_day": [
+      { "indicator": "Waste and recycling information", "rate": 26.32 },
+      { "indicator": "Information for vulnerable groups", "rate": 10.53 },
+      { "indicator": "Road safety information", "rate": 5.26 },
+      { "indicator": "Alerts for weather and natural disasters", "rate": 5.26 },
+      { "indicator": "Public transportation information", "rate": 0.0 },
+      { "indicator": "Facilitation of free internet access", "rate": 0.0 }
+    ],
+    "public_procurement": [
+      { "indicator": "Procurement announcements", "rate": 63.16 },
+      { "indicator": "Procurement results", "rate": 21.05 }
+    ],
+    "new_technologies": [
+      { "indicator": "Evidence of mobile phone apps", "rate": 21.05 },
+      { "indicator": "Evidence of smart cities initiatives", "rate": 5.26 },
+      { "indicator": "Evidence of emerging technologies use", "rate": 0.0 }
+    ],
+    "statistical_data": [
+      { "indicator": "Statistical data and studies", "rate": 15.79 },
+      { "indicator": "MGP usage statistics", "rate": 15.79 }
+    ],
+    "other_content": [
+      { "indicator": "Municipality general information", "rate": 89.47 },
+      { "indicator": "Information about provided services", "rate": 42.11 },
+      { "indicator": "Services in partnership with civil society", "rate": 21.05 },
+      { "indicator": "Foreign language support", "rate": 21.05 },
+      { "indicator": "COVID-19 information", "rate": 5.26 }
+    ],
+    "service_provision": [
+      { "indicator": "Online business license", "rate": 15.79 },
+      { "indicator": "e-Procurement service", "rate": 10.53 },
+      { "indicator": "Online building permit", "rate": 10.53 }
+    ],
+    "participation_engagement": [
+      { "indicator": "Feedback / complaint submission", "rate": 94.74 },
+      { "indicator": "Social networking features", "rate": 84.21 },
+      { "indicator": "Online deliberation processes", "rate": 31.58 },
+      { "indicator": "Reporting occurrences in public spaces", "rate": 31.58 },
+      { "indicator": "Municipality responsiveness emails", "rate": 10.53 },
+      { "indicator": "Quality of email response", "rate": 10.53 },
+      { "indicator": "Information on public meetings of council", "rate": 10.53 },
+      { "indicator": "Budget-related information", "rate": 10.53 },
+      { "indicator": "Announcement of upcoming e-participation", "rate": 5.26 },
+      { "indicator": "e-Voting", "rate": 0.0 },
+      { "indicator": "Feedback about consultation processes", "rate": 0.0 },
+      { "indicator": "Participatory land use plan", "rate": 0.0 },
+      { "indicator": "Open data provision", "rate": 0.0 },
+      { "indicator": "Real-time communication", "rate": 0.0 },
+      { "indicator": "Participatory budgeting", "rate": 0.0 },
+      { "indicator": "Open data metadata", "rate": 0.0 }
+    ],
+    "technology": [
+      { "indicator": "Contact details", "rate": 100.0 },
+      { "indicator": "Browser compatibility", "rate": 89.47 },
+      { "indicator": "Mobile device accessibility", "rate": 84.21 },
+      { "indicator": "Ease of portal finding", "rate": 84.21 },
+      { "indicator": "Navigability", "rate": 52.63 },
+      { "indicator": "Helpdesk call number", "rate": 52.63 },
+      { "indicator": "Internal search mechanism", "rate": 52.63 },
+      { "indicator": "Evidence of portal content update", "rate": 21.05 },
+      { "indicator": "Alignment with markup validation standards", "rate": 15.79 },
+      { "indicator": "Personal data accessibility", "rate": 15.79 },
+      { "indicator": "Business data updating", "rate": 10.53 },
+      { "indicator": "Internal advanced search mechanism", "rate": 10.53 },
+      { "indicator": "Alignment with display standards", "rate": 10.53 },
+      { "indicator": "Online user support", "rate": 5.26 },
+      { "indicator": "Personal data updating", "rate": 5.26 },
+      { "indicator": "Alignment with accessibility standards", "rate": 0.0 }
+    ]
+  },
+  "national_context_egdi": [
+    { "year": 2004, "rank": 68, "score": 0.4400, "world_avg": 0.4130 },
+    { "year": 2005, "rank": 68, "score": 0.4600, "world_avg": 0.4200 },
+    { "year": 2008, "rank": 50, "score": 0.5480, "world_avg": 0.4279 },
+    { "year": 2010, "rank": 51, "score": 0.5278, "world_avg": 0.4199 },
+    { "year": 2012, "rank": 98, "score": 0.4884, "world_avg": 0.4882 },
+    { "year": 2014, "rank": 79, "score": 0.5167, "world_avg": 0.4712 },
+    { "year": 2016, "rank": 91, "score": 0.5123, "world_avg": 0.4922 },
+    { "year": 2018, "rank": 98, "score": 0.5575, "world_avg": 0.5491 },
+    { "year": 2020, "rank": 117, "score": 0.5309, "world_avg": 0.6000 }
+  ],
+  "national_context_epi": [
+    { "year": 2003, "rank": 53 },
+    { "year": 2004, "rank": 84 },
+    { "year": 2005, "rank": 90 },
+    { "year": 2008, "rank": 15 },
+    { "year": 2010, "rank": 42 },
+    { "year": 2012, "rank": 101 },
+    { "year": 2014, "rank": 71 },
+    { "year": 2016, "rank": 98 },
+    { "year": 2018, "rank": 117 },
+    { "year": 2020, "rank": 148 }
+  ],
+  "amman_losi_2020_benchmark": {
+    "amman_score": 0.3865,
+    "amman_rank": 47,
+    "total_cities": 86,
+    "group": "Middle LOSI",
+    "sub_region_avg": 0.3800,
+    "region_leader": { "name": "Shanghai", "score": 0.7750 },
+    "world_leader": { "name": "Madrid", "score": 0.9625 }
+  },
+  "services_excluded_at_local_level": [
+    "Police online declaration",
+    "Online drivers' license",
+    "Online environment-related permit",
+    "Online residency permit",
+    "Online birth certificate",
+    "Online death certificate",
+    "Online marriage certificate",
+    "Address change notification",
+    "Online land title registration",
+    "Online vehicle registration",
+    "Online vacancies",
+    "Business tax payment",
+    "Online fees payment",
+    "Water payment",
+    "Electricity / gas payment",
+    "Report of any form of discrimination"
+  ],
+  "strategic_recommendations_2022": [
+    {
+      "area": "Institutional Framework & Open Data",
+      "recommendation": "Enact municipality-specific digital government strategies and publish clear Open Data Policies ensuring public access to municipal datasets.",
+      "gap_addressed": "0% of Jordanian municipalities published an open data policy in 2022."
+    },
+    {
+      "area": "Inter-Agency Line Ministry Collaboration",
+      "recommendation": "Integrate municipal portals with Health, Education, Transport, and Justice ministries to offer localized public sector information.",
+      "gap_addressed": "Municipal portals showed acute information deficits in justice (10.5%) and employment (10.5%)."
+    },
+    {
+      "area": "Free Public Wi-Fi & Digital Inclusion",
+      "recommendation": "Deploy free public Wi-Fi zones in municipal squares, libraries, and bus stations to bridge the digital divide for underprivileged residents.",
+      "gap_addressed": "0% of cities provided or facilitated free public Wi-Fi in 2022."
+    },
+    {
+      "area": "Alternative Funding & Donor Partnerships",
+      "recommendation": "Engage regional and international donors (UNDP, USAID, EU) to co-fund local digital transformation projects beyond central government fiscal transfers.",
+      "gap_addressed": "More than half of municipalities suffered acute budget deficits in 2022."
+    },
+    {
+      "area": "Local Statistics & Open Registries",
+      "recommendation": "Publish local socio-economic indicators, land use data, spending reports, and municipal demographics online.",
+      "gap_addressed": "Only 15.8% of municipalities published statistical data or studies in 2022."
+    },
+    {
+      "area": "Online Service Modernization",
+      "recommendation": "Digitize full end-to-end municipal licensing, construction permits, and e-procurement rather than just serving static informative links.",
+      "gap_addressed": "Only 15.8% provided online business licenses and 10.5% online building permits."
+    },
+    {
+      "area": "Civic Participation & Participatory Budgeting",
+      "recommendation": "Adopt civic engagement platforms (e.g., CONSUL, Decide Madrid, Tartu model) for participatory budgeting and public council deliberations.",
+      "gap_addressed": "0% implemented participatory budgeting, e-voting, or consultation feedback in 2022."
+    }
+  ]
+}
