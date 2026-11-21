@@ -443,9 +443,17 @@ app.get('/api/questions', (req, res) => {
   sql += ` ORDER BY q.indicator_code`;
 
   const rows = db.prepare(sql).all(...params);
-  const categories = db.prepare('SELECT * FROM categories ORDER BY display_order').all();
+  const categories = db.prepare(`
+    SELECT c.*, COUNT(q.id) as question_count
+    FROM categories c
+    LEFT JOIN questions q ON q.category_id = c.id AND q.active = 1
+    GROUP BY c.id
+    ORDER BY c.display_order
+  `).all();
+  const totalQuestions = db.prepare('SELECT COUNT(*) as c FROM questions WHERE active = 1').get().c;
 
   res.json({
+    totalQuestions,
     questions: rows.map(r => ({
       ...r,
       binary_scoring: Boolean(r.binary_scoring),

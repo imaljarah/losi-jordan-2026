@@ -20,7 +20,7 @@ const translations: Record<Language, Record<string, string>> = {
     'nav.dashboard': 'Dashboard',
     'nav.municipalities': 'Municipalities',
     'nav.assessments': 'Assessments',
-    'nav.questions': 'Questions (100)',
+    'nav.questions': 'Questions',
     'nav.evaluators': 'Evaluators',
     'nav.assignments': 'Assignments',
     'nav.reviews': 'Multi-Evaluator Reviews',
@@ -116,9 +116,9 @@ const translations: Record<Language, Record<string, string>> = {
     
     // Navigation
     'nav.dashboard': 'لوحة المعلومات',
-    'nav.municipalities': 'البلديات والسلطات (15)',
+    'nav.municipalities': 'البلديات والسلطات',
     'nav.assessments': 'التقييمات',
-    'nav.questions': 'الأسئلة والمعايير (100)',
+    'nav.questions': 'الأسئلة والمعايير',
     'nav.evaluators': 'المقيّمون',
     'nav.assignments': 'توزيع المهام',
     'nav.reviews': 'مراجعة المقيّمين والاعتماد',

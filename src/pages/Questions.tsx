@@ -29,6 +29,7 @@ export const Questions: React.FC = () => {
 
   const [questions, setQuestions] = useState<Question[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
+  const [totalQuestions, setTotalQuestions] = useState<number>(100);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
@@ -61,6 +62,9 @@ export const Questions: React.FC = () => {
         const data = await res.json();
         setQuestions(data.questions);
         setCategories(data.categories);
+        if (data.totalQuestions !== undefined) {
+          setTotalQuestions(data.totalQuestions);
+        }
       }
     } catch (err) {
       console.error('Failed to load questions:', err);
@@ -104,7 +108,12 @@ export const Questions: React.FC = () => {
       });
       if (res.ok) {
         setShowAddModal(false);
-        fetchQuestions();
+        setFormCode('');
+        setFormText('');
+        setFormGuide('');
+        showToast(`Indicator ${formCode} added successfully`);
+        await fetchQuestions();
+        window.dispatchEvent(new Event('losi-data-changed'));
       } else {
         const data = await res.json();
         alert(data.error || 'Failed to add question');
@@ -129,7 +138,9 @@ export const Questions: React.FC = () => {
       });
       if (res.ok) {
         setEditingQuestion(null);
-        fetchQuestions();
+        showToast(`Indicator ${formCode} updated successfully`);
+        await fetchQuestions();
+        window.dispatchEvent(new Event('losi-data-changed'));
       }
     } catch (err) {
       console.error(err);
@@ -177,7 +188,7 @@ export const Questions: React.FC = () => {
         <div>
           <div className="flex items-center space-x-2.5 rtl:space-x-reverse">
             <h1 className="text-xl sm:text-2xl font-extrabold text-navy-900">
-              LOSI Assessment Questions (100 Indicators)
+              LOSI Assessment Questions ({totalQuestions || questions.length} Indicators)
             </h1>
             <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-blue-100 text-blue-800 border border-blue-200">
               <Lock className="w-3 h-3 mr-1 rtl:ml-1 rtl:mr-0 text-blue-600" />
@@ -227,7 +238,7 @@ export const Questions: React.FC = () => {
               Assessor Reference Mode (Read-Only)
             </h3>
             <p className="text-xs text-amber-700 mt-0.5">
-              As an Evaluator, you have read-only access to consult all 100 LOSI indicators, category definitions, and detailed scoring guides. Modifying questions, scoring rubrics, or indicators is strictly restricted to Lead Administrators according to the platform governance RACI matrix.
+              As an Evaluator, you have read-only access to consult all {totalQuestions || questions.length} LOSI indicators, category definitions, and detailed scoring guides. Modifying questions, scoring rubrics, or indicators is strictly restricted to Lead Administrators according to the platform governance RACI matrix.
             </p>
           </div>
         </div>
@@ -248,7 +259,7 @@ export const Questions: React.FC = () => {
           </div>
 
           <div className="text-xs text-slate-500 font-semibold">
-            Showing <span className="font-bold text-navy-900">{questions.length}</span> of 100 Indicators
+            Showing <span className="font-bold text-navy-900">{questions.length}</span> of {totalQuestions || questions.length} Indicators
           </div>
         </div>
 
@@ -262,7 +273,7 @@ export const Questions: React.FC = () => {
                 : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
             }`}
           >
-            All Categories ({categories.reduce((acc, c) => acc + (c.question_count || 0), 0) || questions.length || 100})
+            All Categories ({totalQuestions || questions.length})
           </button>
           {categories.map((c) => (
             <button
@@ -576,11 +587,11 @@ export const Questions: React.FC = () => {
             <div className="space-y-3 text-xs">
               <div className="p-3 rounded-lg bg-emerald-50 border border-emerald-200 flex items-center justify-between">
                 <span className="font-bold text-emerald-900">Total Validated Indicators:</span>
-                <span className="font-mono font-bold text-emerald-700">100 / 100 Verified</span>
+                <span className="font-mono font-bold text-emerald-700">{totalQuestions || questions.length} / {totalQuestions || questions.length} Verified</span>
               </div>
               <div className="p-3 rounded-lg bg-blue-50 border border-blue-200 flex items-center justify-between">
                 <span className="font-bold text-blue-900">Unchanged Records:</span>
-                <span className="font-mono font-bold text-blue-700">100 Records</span>
+                <span className="font-mono font-bold text-blue-700">{totalQuestions || questions.length} Records</span>
               </div>
               <div className="p-3 rounded-lg bg-slate-50 border border-slate-200 flex items-center justify-between">
                 <span className="font-bold text-slate-700">Conflicting Records:</span>

@@ -90,7 +90,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ currentTab, onSelectTab, isOpe
   const evaluatorNavItems = [
     { id: 'my_assignments', label: t('nav.my_assignments'), icon: ClipboardList },
     { id: 'my_results', label: t('nav.my_results'), icon: BarChart3 },
-    { id: 'questions_reference', label: t('nav.questions'), icon: HelpCircle, badge: '100' },
+    { id: 'questions_reference', label: t('nav.questions'), icon: HelpCircle, badge: String(counts.questions ?? 100) },
     { id: 'raci_matrix', label: t('nav.raci_matrix'), icon: ShieldCheck },
   ];
 
