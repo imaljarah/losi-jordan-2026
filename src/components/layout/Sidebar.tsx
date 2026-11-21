@@ -76,7 +76,6 @@ export const Sidebar: React.FC<SidebarProps> = ({ currentTab, onSelectTab, isOpe
   const adminNavItems = [
     { id: 'dashboard', label: t('nav.dashboard'), icon: LayoutDashboard },
     { id: 'municipalities', label: t('nav.municipalities'), icon: Building2, badge: String(counts.municipalities ?? 16) },
-    { id: 'assessments', label: t('nav.assessments'), icon: ClipboardList },
     { id: 'questions', label: t('nav.questions'), icon: HelpCircle, badge: String(counts.questions ?? 100) },
     { id: 'evaluators', label: t('nav.evaluators'), icon: Users, badge: String(counts.evaluators ?? 12) },
     { id: 'assignments', label: t('nav.assignments'), icon: UserCheck, badge: counts.assignments !== undefined ? String(counts.assignments) : undefined },

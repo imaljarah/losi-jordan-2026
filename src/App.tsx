@@ -113,7 +113,7 @@ export const App: React.FC = () => {
             {currentTab === 'assessment_form' && currentContextId && (
               <AssessmentForm
                 assessmentId={currentContextId}
-                onBack={() => navigateTo(role === 'evaluator' ? 'my_assignments' : 'assessments')}
+                onBack={() => navigateTo(role === 'evaluator' ? 'my_assignments' : 'reviews')}
               />
             )}
             {currentTab === 'report' && currentContextId && (
