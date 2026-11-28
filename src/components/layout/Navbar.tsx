@@ -1,7 +1,8 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../context/LanguageContext';
-import { Globe, Shield, UserCheck, ChevronDown, Award, LogOut } from 'lucide-react';
+import { Globe, Shield, UserCheck, ChevronDown, Award, LogOut, KeyRound } from 'lucide-react';
+import { ChangePasswordModal } from '../ChangePasswordModal';
 
 interface NavbarProps {
   onToggleSidebar: () => void;
@@ -10,6 +11,7 @@ interface NavbarProps {
 export const Navbar: React.FC<NavbarProps> = ({ onToggleSidebar }) => {
   const { user, evaluator, role, quickSwitch, logout } = useAuth();
   const { language, setLanguage, t } = useLanguage();
+  const [showPasswordModal, setShowPasswordModal] = useState(false);
 
   const handleLanguageToggle = () => {
     setLanguage(language === 'en' ? 'ar' : 'en');
@@ -117,6 +119,16 @@ export const Navbar: React.FC<NavbarProps> = ({ onToggleSidebar }) => {
             </div>
           </div>
 
+          {/* Change Password Button */}
+          <button
+            onClick={() => setShowPasswordModal(true)}
+            className="flex items-center space-x-1.5 rtl:space-x-reverse px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 border border-slate-300 transition-colors cursor-pointer"
+            title={t('auth.change_password')}
+          >
+            <KeyRound className="w-3.5 h-3.5 text-blue-600" />
+            <span className="hidden sm:inline">{t('auth.change_password')}</span>
+          </button>
+
           {/* Sign Out Button */}
           <button
             onClick={logout}
@@ -130,6 +142,12 @@ export const Navbar: React.FC<NavbarProps> = ({ onToggleSidebar }) => {
         </div>
 
       </div>
+
+      {/* Change Password Modal */}
+      <ChangePasswordModal
+        isOpen={showPasswordModal}
+        onClose={() => setShowPasswordModal(false)}
+      />
     </header>
   );
 };

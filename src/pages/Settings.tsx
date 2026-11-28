@@ -11,8 +11,10 @@ import {
   AlertTriangle,
   Save,
   Layers,
-  Database
+  Database,
+  KeyRound
 } from 'lucide-react';
+import { ChangePasswordModal } from '../components/ChangePasswordModal';
 
 export const Settings: React.FC = () => {
   const { t } = useLanguage();
@@ -23,6 +25,7 @@ export const Settings: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [saveSuccess, setSaveSuccess] = useState(false);
   const [resetSuccess, setResetSuccess] = useState(false);
+  const [showPasswordModal, setShowPasswordModal] = useState(false);
 
   const fetchData = async () => {
     try {
@@ -203,9 +206,28 @@ export const Settings: React.FC = () => {
 
         </div>
 
-        {/* Right Column: Demo Reseed & System Info */}
+        {/* Right Column: Security, Demo Reseed & System Info */}
         <div className="space-y-6">
           
+          {/* Security & Password */}
+          <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-sm space-y-3">
+            <h2 className="text-sm font-extrabold text-navy-900 flex items-center space-x-1.5 rtl:space-x-reverse">
+              <KeyRound className="w-4 h-4 text-blue-600" />
+              <span>Admin Security & Password</span>
+            </h2>
+            <p className="text-xs text-slate-500 leading-relaxed">
+              Update your administrator login password and maintain strict account security.
+            </p>
+            <button
+              type="button"
+              onClick={() => setShowPasswordModal(true)}
+              className="w-full py-2.5 px-4 bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 rounded-lg font-bold text-xs flex items-center justify-center space-x-2 rtl:space-x-reverse transition-colors cursor-pointer"
+            >
+              <KeyRound className="w-4 h-4 text-blue-600" />
+              <span>Change Password</span>
+            </button>
+          </div>
+
           {/* Database Reset & Test Data */}
           <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-sm space-y-3">
             <h2 className="text-sm font-extrabold text-navy-900 flex items-center space-x-1.5 rtl:space-x-reverse">
@@ -318,6 +340,11 @@ export const Settings: React.FC = () => {
         </div>
       </div>
 
+      {/* Change Password Modal */}
+      <ChangePasswordModal
+        isOpen={showPasswordModal}
+        onClose={() => setShowPasswordModal(false)}
+      />
     </div>
   );
 };

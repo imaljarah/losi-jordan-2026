@@ -129,6 +129,13 @@ app.post('/api/auth/login', (req, res) => {
   });
 });
 
+function extractUserIdFromToken(token) {
+  if (!token || !token.startsWith('token-')) return null;
+  const rest = token.slice(6);
+  const lastDash = rest.lastIndexOf('-');
+  return lastDash !== -1 ? rest.slice(0, lastDash) : rest;
+}
+
 app.get('/api/auth/me', (req, res) => {
   const authHeader = req.headers.authorization;
   if (!authHeader || !authHeader.startsWith('Bearer ')) {
@@ -136,8 +143,7 @@ app.get('/api/auth/me', (req, res) => {
   }
 
   const token = authHeader.replace('Bearer ', '');
-  const parts = token.split('-');
-  const userId = parts[1];
+  const userId = extractUserIdFromToken(token);
   if (!userId) {
     return res.status(401).json({ user: null, error: 'Invalid token' });
   }
@@ -168,6 +174,65 @@ app.get('/api/auth/me', (req, res) => {
       accountStatus: evaluator.account_status,
       needsReview: Boolean(evaluator.needs_review)
     } : null
+  });
+});
+
+app.post('/api/auth/change-password', (req, res) => {
+  const { currentPassword, newPassword, confirmPassword, userId: reqUserId, email: reqEmail } = req.body;
+
+  if (!currentPassword || !newPassword) {
+    return res.status(400).json({ error: 'Current password and new password are required' });
+  }
+
+  if (newPassword.length < 6) {
+    return res.status(400).json({ error: 'New password must be at least 6 characters long' });
+  }
+
+  if (confirmPassword && newPassword !== confirmPassword) {
+    return res.status(400).json({ error: 'New password and confirmation do not match' });
+  }
+
+  if (currentPassword === newPassword) {
+    return res.status(400).json({ error: 'New password cannot be the same as your current password' });
+  }
+
+  // Determine user identity
+  let userId = null;
+  const authHeader = req.headers.authorization;
+  if (authHeader && authHeader.startsWith('Bearer ')) {
+    userId = extractUserIdFromToken(authHeader.replace('Bearer ', ''));
+  }
+  if (!userId && reqUserId) {
+    userId = reqUserId;
+  }
+
+  let user = null;
+  if (userId) {
+    user = db.prepare('SELECT * FROM users WHERE id = ?').get(userId);
+  }
+  if (!user && reqEmail) {
+    user = db.prepare('SELECT * FROM users WHERE LOWER(email) = ?').get(reqEmail.toLowerCase().trim());
+  }
+
+  if (!user) {
+    return res.status(401).json({ error: 'Authentication required to change password' });
+  }
+
+  // Verify current password
+  const currentHashed = hashPassword(currentPassword);
+  if (user.password_hash !== currentHashed) {
+    return res.status(400).json({ error: 'Current password is incorrect' });
+  }
+
+  // Update password
+  const newHashed = hashPassword(newPassword);
+  db.prepare('UPDATE users SET password_hash = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?').run(newHashed, user.id);
+
+  logAudit('users', user.id, 'CHANGE_PASSWORD', user.id, user.full_name, null, null, req);
+
+  res.json({
+    success: true,
+    message: 'Password changed successfully'
   });
 });
 

@@ -107,7 +107,17 @@ const translations: Record<Language, Record<string, string>> = {
     'auth.admin_account': 'Lead Administrator',
     'auth.evaluator_account': 'Municipal Evaluator',
     'auth.switch_account': 'Switch Account',
-    'auth.authorized_notice': 'Restricted Access: Strictly limited to authorized evaluators and system administrators.'
+    'auth.authorized_notice': 'Restricted Access: Strictly limited to authorized evaluators and system administrators.',
+    'auth.change_password': 'Change Password',
+    'auth.current_password': 'Current Password',
+    'auth.new_password': 'New Password',
+    'auth.confirm_password': 'Confirm New Password',
+    'auth.password_min_length': 'Minimum 6 characters',
+    'auth.password_mismatch': 'New password and confirmation do not match',
+    'auth.password_same': 'New password cannot be the same as current password',
+    'auth.password_changed_success': 'Password changed successfully! Please use your new password next time you sign in.',
+    'auth.update_password_btn': 'Update Password',
+    'auth.updating': 'Updating...'
   },
   ar: {
     // Platform Titles
@@ -206,7 +216,17 @@ const translations: Record<Language, Record<string, string>> = {
     'auth.admin_account': 'المسؤول العام للنظام',
     'auth.evaluator_account': 'مقيّم بلدي معتمد',
     'auth.switch_account': 'تبديل الحساب',
-    'auth.authorized_notice': 'منصة رسمية محمية: الدخول مقتصر على المقيمين المعتمدين والمشرفين المصرح لهم فقط.'
+    'auth.authorized_notice': 'منصة رسمية محمية: الدخول مقتصر على المقيمين المعتمدين والمشرفين المصرح لهم فقط.',
+    'auth.change_password': 'تغيير كلمة المرور',
+    'auth.current_password': 'كلمة المرور الحالية',
+    'auth.new_password': 'كلمة المرور الجديدة',
+    'auth.confirm_password': 'تأكيد كلمة المرور الجديدة',
+    'auth.password_min_length': 'يجب أن لا تقل كلمة المرور عن 6 أحرف',
+    'auth.password_mismatch': 'كلمتا المرور غير متطابقتين',
+    'auth.password_same': 'كلمة المرور الجديدة يجب أن تختلف عن كلمة المرور الحالية',
+    'auth.password_changed_success': 'تم تغيير كلمة المرور بنجاح! يرجى استخدام كلمة المرور الجديدة في تسجيل الدخول القادم.',
+    'auth.update_password_btn': 'تحديث كلمة المرور',
+    'auth.updating': 'جارٍ التحديث...'
   }
 };
 
