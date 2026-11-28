@@ -3,7 +3,14 @@ import cors from 'cors';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import db, { generateUUID, hashPassword } from './db.js';
+import db, { initSchema, generateUUID, hashPassword } from './db.js';
+
+// Ensure schema and all profile migration columns exist on boot
+try {
+  initSchema();
+} catch (e) {
+  console.error('Schema initialization notice:', e.message);
+}
 import { calculateAssessmentStats, calculateDomainScores, getMunicipalityConsolidatedAnswers } from './scoring.js';
 import {
   generateCompleteDatasetExcel,
@@ -255,28 +262,29 @@ app.get('/api/profile', (req, res) => {
 });
 
 const handleProfileUpdate = (req, res) => {
-  const user = getAuthUser(req);
-  if (!user) {
-    return res.status(401).json({ error: 'Authentication required' });
-  }
+  try {
+    const user = getAuthUser(req);
+    if (!user) {
+      return res.status(401).json({ error: 'Authentication required' });
+    }
 
-  const {
-    fullName,
-    fullNameAr,
-    email,
-    phone,
-    avatar,
-    bio,
-    jobTitle,
-    organization,
-    department,
-    governorate,
-    website,
-    linkedinUrl,
-    currentPassword,
-    newPassword,
-    confirmPassword
-  } = req.body;
+    const {
+      fullName,
+      fullNameAr,
+      email,
+      phone,
+      avatar,
+      bio,
+      jobTitle,
+      organization,
+      department,
+      governorate,
+      website,
+      linkedinUrl,
+      currentPassword,
+      newPassword,
+      confirmPassword
+    } = req.body;
 
   // 1. Email validation & collision check
   let finalEmail = user.email;
@@ -414,6 +422,10 @@ const handleProfileUpdate = (req, res) => {
     user: formatUserProfile(updatedUser),
     evaluator: formatEvaluatorProfile(updatedEval)
   });
+} catch (err) {
+  console.error('Profile update error:', err);
+  return res.status(500).json({ error: err.message || 'An error occurred while updating profile' });
+}
 };
 
 app.put('/api/profile', handleProfileUpdate);
@@ -1991,6 +2003,12 @@ if (fs.existsSync(distPath)) {
     res.sendFile(path.join(distPath, 'index.html'));
   });
 }
+
+// Global API error handler ensuring JSON responses
+app.use('/api', (err, req, res, next) => {
+  console.error('Unhandled API error:', err);
+  res.status(err.status || 500).json({ error: err.message || 'Internal server error' });
+});
 
 app.listen(PORT, () => {
   console.log(`LOSI Jordan 2026 API Server listening on port ${PORT}`);

@@ -119,7 +119,19 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         },
         body: JSON.stringify(profileData)
       });
-      const data = await res.json();
+
+      const contentType = res.headers.get('content-type') || '';
+      let data: any = {};
+      if (contentType.includes('application/json')) {
+        data = await res.json();
+      } else {
+        const text = await res.text();
+        return {
+          success: false,
+          error: `Server error (${res.status}): ${text.replace(/<[^>]+>/g, '').trim().slice(0, 120) || 'Internal server error'}`
+        };
+      }
+
       if (!res.ok) {
         return { success: false, error: data.error || 'Failed to update profile' };
       }

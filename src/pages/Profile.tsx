@@ -204,6 +204,15 @@ export const Profile: React.FC<ProfileProps> = ({ onNavigate }) => {
     setIsSaving(true);
 
     try {
+      const normalizeUrl = (val: string) => {
+        const trimmed = (val || '').trim();
+        if (!trimmed) return '';
+        if (!/^https?:\/\//i.test(trimmed)) {
+          return `https://${trimmed}`;
+        }
+        return trimmed;
+      };
+
       const payload: any = {
         fullName: fullName.trim(),
         fullNameAr: fullNameAr.trim(),
@@ -215,8 +224,8 @@ export const Profile: React.FC<ProfileProps> = ({ onNavigate }) => {
         organization: organization.trim(),
         department: department.trim(),
         governorate: governorate.trim(),
-        website: website.trim(),
-        linkedinUrl: linkedinUrl.trim()
+        website: normalizeUrl(website),
+        linkedinUrl: normalizeUrl(linkedinUrl)
       };
 
       if (newPassword) {
@@ -653,7 +662,7 @@ export const Profile: React.FC<ProfileProps> = ({ onNavigate }) => {
               <div className="relative">
                 <Globe className="w-4 h-4 absolute left-3 rtl:right-3 rtl:left-auto top-3 text-slate-400" />
                 <input
-                  type="url"
+                  type="text"
                   value={website}
                   onChange={(e) => setWebsite(e.target.value)}
                   placeholder="https://example.edu.jo"
@@ -670,7 +679,7 @@ export const Profile: React.FC<ProfileProps> = ({ onNavigate }) => {
               <div className="relative">
                 <Globe className="w-4 h-4 absolute left-3 rtl:right-3 rtl:left-auto top-3 text-slate-400" />
                 <input
-                  type="url"
+                  type="text"
                   value={linkedinUrl}
                   onChange={(e) => setLinkedinUrl(e.target.value)}
                   placeholder="https://linkedin.com/in/username"

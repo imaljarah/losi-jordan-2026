@@ -288,5 +288,12 @@ export function hashPassword(password) {
   return crypto.createHash('sha256').update(password + salt).digest('hex');
 }
 
+// Automatically ensure schema and migrations are initialized on module load
+try {
+  initSchema();
+} catch (e) {
+  console.error('Error auto-initializing database schema:', e);
+}
+
 export { db };
 export default db;
