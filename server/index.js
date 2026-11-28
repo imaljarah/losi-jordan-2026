@@ -232,6 +232,52 @@ function syncUsersFromDisk() {
 }
 syncUsersFromDisk();
 
+// Synchronize categories from data/categories.json
+function syncCategoriesToDisk() {
+  try {
+    const catsPath = path.join(ROOT_DIR, 'data', 'categories.json');
+    const cats = db.prepare('SELECT * FROM categories ORDER BY display_order ASC').all();
+    fs.writeFileSync(catsPath, JSON.stringify(cats, null, 2), 'utf8');
+  } catch (err) {
+    console.error('Error saving data/categories.json:', err.message);
+  }
+}
+
+function syncCategoriesFromDisk() {
+  try {
+    const catsPath = path.join(ROOT_DIR, 'data', 'categories.json');
+    if (fs.existsSync(catsPath)) {
+      const catsList = JSON.parse(fs.readFileSync(catsPath, 'utf8'));
+      if (Array.isArray(catsList)) {
+        for (const c of catsList) {
+          if (!c.code && !c.id) continue;
+          const existing = db.prepare('SELECT id FROM categories WHERE id = ? OR LOWER(code) = ?').get(c.id, (c.code || '').toLowerCase());
+          if (existing) {
+            db.prepare(`
+              UPDATE categories SET
+                code = COALESCE(?, code),
+                name_en = COALESCE(?, name_en),
+                name_ar = COALESCE(?, name_ar),
+                description = COALESCE(?, description),
+                display_order = COALESCE(?, display_order)
+              WHERE id = ?
+            `).run(c.code, c.name_en, c.name_ar, c.description, c.display_order, existing.id);
+          } else {
+            db.prepare(`
+              INSERT INTO categories (id, code, name_en, name_ar, description, display_order)
+              VALUES (?, ?, ?, ?, ?, ?)
+            `).run(c.id || generateUUID(), c.code, c.name_en, c.name_ar || c.name_en, c.description || '', c.display_order || 99);
+          }
+        }
+        console.log(`Synchronized ${catsList.length} categories from data/categories.json`);
+      }
+    }
+  } catch (err) {
+    console.error('Error syncing categories from disk:', err.message);
+  }
+}
+syncCategoriesFromDisk();
+
 // Strict Admin-only middleware: Blocks evaluators from modifying questions, municipalities, or system configuration
 function requireAdmin(req, res, next) {
   const user = getAuthUser(req);
@@ -850,6 +896,151 @@ app.delete('/api/municipalities/:id', (req, res) => {
   } catch (err) {
     console.error('Error deleting municipality:', err);
     res.status(500).json({ error: err.message || 'Failed to delete municipality' });
+  }
+});
+
+// ----------------------------------------------------
+// CATEGORIES MANAGEMENT
+// ----------------------------------------------------
+app.get('/api/categories', (req, res) => {
+  try {
+    const categories = db.prepare(`
+      SELECT c.*, COUNT(q.id) as question_count
+      FROM categories c
+      LEFT JOIN questions q ON q.category_id = c.id AND q.active = 1
+      GROUP BY c.id
+      ORDER BY c.display_order ASC
+    `).all();
+    res.json(categories);
+  } catch (err) {
+    res.status(500).json({ error: err.message || 'Failed to fetch categories' });
+  }
+});
+
+app.post('/api/categories', requireAdmin, (req, res) => {
+  try {
+    const { code, name_en, name_ar, description, display_order } = req.body;
+    if (!name_en || !name_en.trim()) {
+      return res.status(400).json({ error: 'Category English name is required' });
+    }
+
+    const trimmedNameEn = name_en.trim();
+    const trimmedCode = (code && code.trim() !== '') ? code.trim() : trimmedNameEn;
+
+    const existingCode = db.prepare('SELECT id FROM categories WHERE LOWER(code) = ?').get(trimmedCode.toLowerCase());
+    if (existingCode) {
+      return res.status(400).json({ error: `Category code '${trimmedCode}' already exists.` });
+    }
+
+    const maxOrder = db.prepare('SELECT MAX(display_order) as maxOrder FROM categories').get()?.maxOrder || 0;
+    const order = display_order !== undefined && display_order !== '' ? parseInt(display_order, 10) : maxOrder + 1;
+    const id = generateUUID();
+
+    db.prepare(`
+      INSERT INTO categories (id, code, name_en, name_ar, description, display_order)
+      VALUES (?, ?, ?, ?, ?, ?)
+    `).run(
+      id,
+      trimmedCode,
+      trimmedNameEn,
+      (name_ar && name_ar.trim() !== '') ? name_ar.trim() : trimmedNameEn,
+      description ? description.trim() : '',
+      isNaN(order) ? maxOrder + 1 : order
+    );
+
+    syncCategoriesToDisk();
+    logAudit('categories', id, 'CREATE', req.authUser?.id, req.authUser?.full_name || 'Admin', null, req.body, req);
+
+    const newCategory = db.prepare(`
+      SELECT c.*, 0 as question_count FROM categories c WHERE c.id = ?
+    `).get(id);
+
+    res.status(201).json({ success: true, message: 'Category created successfully', category: newCategory });
+  } catch (err) {
+    console.error('Error creating category:', err);
+    res.status(500).json({ error: err.message || 'Failed to create category' });
+  }
+});
+
+app.put('/api/categories/:id', requireAdmin, (req, res) => {
+  try {
+    const { id } = req.params;
+    const existing = db.prepare('SELECT * FROM categories WHERE id = ?').get(id);
+    if (!existing) {
+      return res.status(404).json({ error: 'Category not found' });
+    }
+
+    const { code, name_en, name_ar, description, display_order } = req.body;
+    if (!name_en || !name_en.trim()) {
+      return res.status(400).json({ error: 'Category English name is required' });
+    }
+
+    const trimmedNameEn = name_en.trim();
+    const trimmedCode = (code && code.trim() !== '') ? code.trim() : existing.code;
+
+    if (trimmedCode.toLowerCase() !== existing.code.toLowerCase()) {
+      const conflict = db.prepare('SELECT id FROM categories WHERE LOWER(code) = ? AND id != ?').get(trimmedCode.toLowerCase(), id);
+      if (conflict) {
+        return res.status(400).json({ error: `Category code '${trimmedCode}' is already in use by another category.` });
+      }
+    }
+
+    const order = display_order !== undefined && display_order !== '' ? parseInt(display_order, 10) : existing.display_order;
+
+    db.prepare(`
+      UPDATE categories
+      SET code = ?, name_en = ?, name_ar = ?, description = ?, display_order = ?
+      WHERE id = ?
+    `).run(
+      trimmedCode,
+      trimmedNameEn,
+      name_ar !== undefined ? name_ar.trim() : existing.name_ar,
+      description !== undefined ? description.trim() : existing.description,
+      isNaN(order) ? existing.display_order : order,
+      id
+    );
+
+    syncCategoriesToDisk();
+    logAudit('categories', id, 'UPDATE', req.authUser?.id, req.authUser?.full_name || 'Admin', existing, req.body, req);
+
+    const updatedCategory = db.prepare(`
+      SELECT c.*, COUNT(q.id) as question_count
+      FROM categories c
+      LEFT JOIN questions q ON q.category_id = c.id AND q.active = 1
+      WHERE c.id = ?
+      GROUP BY c.id
+    `).get(id);
+
+    res.json({ success: true, message: 'Category updated successfully', category: updatedCategory });
+  } catch (err) {
+    console.error('Error updating category:', err);
+    res.status(500).json({ error: err.message || 'Failed to update category' });
+  }
+});
+
+app.delete('/api/categories/:id', requireAdmin, (req, res) => {
+  try {
+    const { id } = req.params;
+    const existing = db.prepare('SELECT * FROM categories WHERE id = ?').get(id);
+    if (!existing) {
+      return res.status(404).json({ error: 'Category not found' });
+    }
+
+    const qCount = db.prepare('SELECT COUNT(*) as c FROM questions WHERE category_id = ? AND active = 1').get(id)?.c || 0;
+    if (qCount > 0) {
+      return res.status(400).json({ 
+        error: `Cannot delete category '${existing.name_en}': It has ${qCount} active indicator question(s). Reassign or delete these questions first.` 
+      });
+    }
+
+    db.prepare('DELETE FROM categories WHERE id = ?').run(id);
+    syncCategoriesToDisk();
+    logAudit('categories', id, 'DELETE', req.authUser?.id, req.authUser?.full_name || 'Admin', existing, null, req);
+
+    res.json({ success: true, message: 'Category deleted successfully' });
+  } catch (err) {
+    console.error('Error deleting category:', err);
+    res.status(500).json({ error: err.message || 'Failed to delete category' });
   }
 });
 

@@ -66,6 +66,7 @@ export interface Category {
   name_ar: string;
   description?: string;
   display_order: number;
+  question_count?: number;
 }
 
 export interface Question {

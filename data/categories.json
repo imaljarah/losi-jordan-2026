@@ -1,0 +1,56 @@
+[
+  {
+    "id": "cda68b5c-a7b3-4e0c-845f-014876f7f225",
+    "code": "Services",
+    "name_en": "Services",
+    "name_ar": "الخدمات",
+    "description": "Digital public services, e-permits, certificates, online utility payments, e-procurement",
+    "display_order": 1,
+    "created_at": "2026-11-21 08:48:34"
+  },
+  {
+    "id": "28b2c635-e444-4a23-8e85-0d3f5adfc06a",
+    "code": "Content",
+    "name_en": "Content",
+    "name_ar": "المحتوى",
+    "description": "Municipal information, emergency notices, budgets, open data, news, health & environment",
+    "display_order": 2,
+    "created_at": "2026-11-21 08:48:34"
+  },
+  {
+    "id": "fcb9f05e-5bd1-45bc-bbfe-9a69f72fa7ba",
+    "code": "Participation",
+    "name_en": "Participation",
+    "name_ar": "المشاركة الإلكترونية",
+    "description": "E-deliberation, citizen feedback, social media, participatory budgeting, council meetings",
+    "display_order": 3,
+    "created_at": "2026-11-21 08:48:34"
+  },
+  {
+    "id": "2bd17323-1cb2-4b17-bd6c-9222290287bb",
+    "code": "E-Government Literacy",
+    "name_en": "E-Government Literacy",
+    "name_ar": "محو الأمية الرقمية والوعي الحكومي",
+    "description": "Search tools, digital ID auth, AI chat, digital literacy training, FAQs and helpdesks",
+    "display_order": 4,
+    "created_at": "2026-11-21 08:48:34"
+  },
+  {
+    "id": "1dd680db-ca96-4212-bd2c-5cfef241e485",
+    "code": "Technical",
+    "name_en": "Technical",
+    "name_ar": "الجانب التقني",
+    "description": "Browser compatibility, search engine visibility, responsive design, sitemaps, portal domain",
+    "display_order": 5,
+    "created_at": "2026-11-21 08:48:34"
+  },
+  {
+    "id": "736eda11-a496-4cab-9b78-e6b7f714ca8b",
+    "code": "Institutional Framework",
+    "name_en": "Institutional Framework",
+    "name_ar": "الإطار المؤسسي",
+    "description": "Organizational chart, leadership directory, open government policy, access to information rights",
+    "display_order": 6,
+    "created_at": "2026-11-21 08:48:34"
+  }
+]

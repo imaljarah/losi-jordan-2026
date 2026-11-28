@@ -23,7 +23,7 @@ import {
 } from 'lucide-react';
 
 export const Questions: React.FC = () => {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const { role } = useAuth();
   const isAdmin = role === 'admin';
 
@@ -42,6 +42,17 @@ export const Questions: React.FC = () => {
   const [questionToDelete, setQuestionToDelete] = useState<Question | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+
+  // Category Modals state
+  const [showAddCatModal, setShowAddCatModal] = useState(false);
+  const [editingCategory, setEditingCategory] = useState<Category | null>(null);
+  const [catFormCode, setCatFormCode] = useState('');
+  const [catFormNameEn, setCatFormNameEn] = useState('');
+  const [catFormNameAr, setCatFormNameAr] = useState('');
+  const [catFormDesc, setCatFormDesc] = useState('');
+  const [catFormOrder, setCatFormOrder] = useState<number | string>(1);
+  const [catFormError, setCatFormError] = useState<string | null>(null);
+  const [catSubmitting, setCatSubmitting] = useState(false);
 
   // Form state
   const [formCode, setFormCode] = useState('');
@@ -77,6 +88,146 @@ export const Questions: React.FC = () => {
     fetchQuestions();
   }, [selectedCategory, searchTerm]);
 
+  // Category Management Handlers
+  const handleOpenAddCategory = () => {
+    setCatFormCode('');
+    setCatFormNameEn('');
+    setCatFormNameAr('');
+    setCatFormDesc('');
+    setCatFormOrder(categories.length + 1);
+    setCatFormError(null);
+    setShowAddCatModal(true);
+  };
+
+  const handleOpenEditCategory = (c: Category) => {
+    setEditingCategory(c);
+    setCatFormCode(c.code);
+    setCatFormNameEn(c.name_en);
+    setCatFormNameAr(c.name_ar || '');
+    setCatFormDesc(c.description || '');
+    setCatFormOrder(c.display_order);
+    setCatFormError(null);
+  };
+
+  const handleSaveAddCategory = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setCatFormError(null);
+    setCatSubmitting(true);
+    try {
+      const token = localStorage.getItem('losi_auth_token');
+      const res = await fetch('/api/categories', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {})
+        },
+        body: JSON.stringify({
+          code: catFormCode,
+          name_en: catFormNameEn,
+          name_ar: catFormNameAr,
+          description: catFormDesc,
+          display_order: catFormOrder
+        })
+      });
+      const data = await res.json();
+      if (res.ok) {
+        setShowAddCatModal(false);
+        showToast(language === 'ar' ? `تم إضافة الفئة "${catFormNameAr || catFormNameEn}" بنجاح` : `Category "${catFormNameEn}" created successfully`);
+        await fetchQuestions();
+        window.dispatchEvent(new Event('losi-data-changed'));
+      } else {
+        setCatFormError(data.error || 'Failed to add category');
+      }
+    } catch (err: any) {
+      setCatFormError(err.message || 'Network error while adding category');
+    } finally {
+      setCatSubmitting(false);
+    }
+  };
+
+  const handleSaveEditCategory = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingCategory) return;
+    setCatFormError(null);
+    setCatSubmitting(true);
+    try {
+      const token = localStorage.getItem('losi_auth_token');
+      const res = await fetch(`/api/categories/${editingCategory.id}`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {})
+        },
+        body: JSON.stringify({
+          code: catFormCode,
+          name_en: catFormNameEn,
+          name_ar: catFormNameAr,
+          description: catFormDesc,
+          display_order: catFormOrder
+        })
+      });
+      const data = await res.json();
+      if (res.ok) {
+        const oldCode = editingCategory.code;
+        setEditingCategory(null);
+        showToast(language === 'ar' ? `تم تحديث الفئة "${catFormNameAr || catFormNameEn}" بنجاح` : `Category "${catFormNameEn}" updated successfully`);
+        if (selectedCategory === oldCode) {
+          setSelectedCategory(catFormCode);
+        }
+        await fetchQuestions();
+        window.dispatchEvent(new Event('losi-data-changed'));
+      } else {
+        setCatFormError(data.error || 'Failed to update category');
+      }
+    } catch (err: any) {
+      setCatFormError(err.message || 'Network error while updating category');
+    } finally {
+      setCatSubmitting(false);
+    }
+  };
+
+  const handleDeleteCategory = async (c: Category) => {
+    if (c.question_count && c.question_count > 0) {
+      alert(language === 'ar' 
+        ? `لا يمكن حذف هذه الفئة لأنها تحتوي على ${c.question_count} معيار/سؤال. يرجى إعادة تعيين أو حذف الأسئلة أولاً.`
+        : `Cannot delete category: contains ${c.question_count} active indicators. Reassign or remove questions first.`
+      );
+      return;
+    }
+    if (!confirm(language === 'ar' 
+      ? `هل أنت متأكد من حذف الفئة "${c.name_ar || c.name_en}"؟`
+      : `Are you sure you want to delete category "${c.name_en}"?`
+    )) {
+      return;
+    }
+    setCatSubmitting(true);
+    try {
+      const token = localStorage.getItem('losi_auth_token');
+      const res = await fetch(`/api/categories/${c.id}`, {
+        method: 'DELETE',
+        headers: {
+          ...(token ? { Authorization: `Bearer ${token}` } : {})
+        }
+      });
+      const data = await res.json();
+      if (res.ok) {
+        setEditingCategory(null);
+        showToast(language === 'ar' ? `تم حذف الفئة بنجاح` : `Category deleted successfully`);
+        if (selectedCategory === c.code) {
+          setSelectedCategory('all');
+        }
+        await fetchQuestions();
+        window.dispatchEvent(new Event('losi-data-changed'));
+      } else {
+        setCatFormError(data.error || 'Failed to delete category');
+      }
+    } catch (err: any) {
+      setCatFormError(err.message || 'Network error while deleting category');
+    } finally {
+      setCatSubmitting(false);
+    }
+  };
+
   const handleOpenAdd = () => {
     setFormCode('#');
     setFormText('');
@@ -96,9 +247,13 @@ export const Questions: React.FC = () => {
   const handleSaveAdd = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
+      const token = localStorage.getItem('losi_auth_token');
       const res = await fetch('/api/questions', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {})
+        },
         body: JSON.stringify({
           indicator_code: formCode,
           question_text: formText,
@@ -127,9 +282,13 @@ export const Questions: React.FC = () => {
     e.preventDefault();
     if (!editingQuestion) return;
     try {
+      const token = localStorage.getItem('losi_auth_token');
       const res = await fetch(`/api/questions/${editingQuestion.id}`, {
         method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {})
+        },
         body: JSON.stringify({
           question_text: formText,
           scoring_guide: formGuide,
@@ -156,8 +315,12 @@ export const Questions: React.FC = () => {
     if (!questionToDelete) return;
     setIsDeleting(true);
     try {
+      const token = localStorage.getItem('losi_auth_token');
       const res = await fetch(`/api/questions/${questionToDelete.id}`, {
-        method: 'DELETE'
+        method: 'DELETE',
+        headers: {
+          ...(token ? { Authorization: `Bearer ${token}` } : {})
+        }
       });
       if (res.ok) {
         showToast(`Indicator ${questionToDelete.indicator_code} deleted successfully`);
@@ -219,6 +382,15 @@ export const Questions: React.FC = () => {
           </button>
           {isAdmin && (
             <button
+              onClick={handleOpenAddCategory}
+              className="inline-flex items-center px-3.5 py-2 rounded-lg bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold shadow-sm transition-colors space-x-1.5 rtl:space-x-reverse cursor-pointer"
+            >
+              <Layers className="w-3.5 h-3.5 text-blue-300" />
+              <span>{language === 'ar' ? 'إضافة فئة' : 'Add Category'}</span>
+            </button>
+          )}
+          {isAdmin && (
+            <button
               onClick={handleOpenAdd}
               className="inline-flex items-center px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-sm transition-colors space-x-1.5 rtl:space-x-reverse"
             >
@@ -263,8 +435,8 @@ export const Questions: React.FC = () => {
           </div>
         </div>
 
-        {/* Category Filter Pills */}
-        <div className="flex flex-wrap gap-2 pt-2 border-t border-slate-100">
+        {/* Category Filter Pills & Category Management */}
+        <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-100">
           <button
             onClick={() => setSelectedCategory('all')}
             className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
@@ -273,21 +445,52 @@ export const Questions: React.FC = () => {
                 : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
             }`}
           >
-            All Categories ({totalQuestions || questions.length})
+            {language === 'ar' ? 'جميع الفئات' : 'All Categories'} ({totalQuestions || questions.length})
           </button>
-          {categories.map((c) => (
+          {categories.map((c) => {
+            const isSelected = selectedCategory === c.code;
+            return (
+              <div key={c.id} className="inline-flex items-center rounded-lg overflow-hidden border border-slate-200">
+                <button
+                  onClick={() => setSelectedCategory(c.code)}
+                  className={`px-3 py-1.5 text-xs font-bold transition-all cursor-pointer ${
+                    isSelected
+                      ? 'bg-blue-600 text-white shadow-sm'
+                      : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                  }`}
+                >
+                  {language === 'ar' && c.name_ar ? c.name_ar : c.name_en}{' '}
+                  {c.question_count !== undefined ? `(${c.question_count})` : ''}
+                </button>
+                {isAdmin && (
+                  <button
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      handleOpenEditCategory(c);
+                    }}
+                    title={language === 'ar' ? `تعديل فئة: ${c.name_ar || c.name_en}` : `Edit Category: ${c.name_en}`}
+                    className={`px-2 py-1.5 transition-colors cursor-pointer border-l rtl:border-r rtl:border-l-0 ${
+                      isSelected
+                        ? 'bg-blue-700 text-blue-100 hover:bg-blue-800 border-blue-500'
+                        : 'bg-slate-200 text-slate-600 hover:bg-slate-300 border-slate-300'
+                    }`}
+                  >
+                    <Edit className="w-3 h-3" />
+                  </button>
+                )}
+              </div>
+            );
+          })}
+
+          {isAdmin && (
             <button
-              key={c.id}
-              onClick={() => setSelectedCategory(c.code)}
-              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                selectedCategory === c.code
-                  ? 'bg-blue-600 text-white shadow-sm'
-                  : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-              }`}
+              onClick={handleOpenAddCategory}
+              className="px-3 py-1.5 rounded-lg text-xs font-bold border border-dashed border-blue-400 bg-blue-50/60 hover:bg-blue-100 text-blue-700 transition-all flex items-center gap-1.5 cursor-pointer"
             >
-              {c.name_en} {c.question_count !== undefined ? `(${c.question_count})` : ''}
+              <Plus className="w-3.5 h-3.5" />
+              <span>{language === 'ar' ? 'فئة جديدة' : 'New Category'}</span>
             </button>
-          ))}
+          )}
         </div>
       </div>
 
@@ -683,6 +886,292 @@ export const Questions: React.FC = () => {
                 )}
               </button>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* Add Category Modal (Admin Only) */}
+      {showAddCatModal && isAdmin && (
+        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl shadow-2xl max-w-lg w-full p-6 relative animate-in fade-in zoom-in-95 duration-150 border border-slate-200">
+            <button
+              onClick={() => setShowAddCatModal(false)}
+              className="absolute top-4 right-4 rtl:left-4 rtl:right-auto text-slate-400 hover:text-slate-600 p-1 rounded-lg"
+            >
+              <X className="w-5 h-5" />
+            </button>
+
+            <div className="flex items-center space-x-2.5 rtl:space-x-reverse mb-1">
+              <div className="p-2.5 rounded-xl bg-blue-50 text-blue-600">
+                <Layers className="w-5 h-5" />
+              </div>
+              <div>
+                <h2 className="text-base font-bold text-navy-900">
+                  {language === 'ar' ? 'إضافة فئة تقييم جديدة' : 'Add New Category'}
+                </h2>
+                <p className="text-xs text-slate-500">
+                  {language === 'ar' ? 'إنشاء مجال تقييم جديد لمؤشرات منصة مؤشر الخدمات الإلكترونية المحلية' : 'Define a new domain category for grouping LOSI assessment indicators.'}
+                </p>
+              </div>
+            </div>
+
+            {catFormError && (
+              <div className="mt-3 p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs flex items-center gap-2">
+                <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
+                <span>{catFormError}</span>
+              </div>
+            )}
+
+            <form onSubmit={handleSaveAddCategory} className="space-y-4 text-xs mt-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block font-bold text-slate-700 mb-1">
+                    {language === 'ar' ? 'رمز الفئة (Code)' : 'Category Code'} <span className="text-rose-600">*</span>
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="e.g. Smart City"
+                    value={catFormCode}
+                    onChange={(e) => setCatFormCode(e.target.value)}
+                    className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none font-mono"
+                  />
+                  <p className="text-[10px] text-slate-400 mt-0.5">Unique system identifier</p>
+                </div>
+
+                <div>
+                  <label className="block font-bold text-slate-700 mb-1">
+                    {language === 'ar' ? 'ترتيب العرض' : 'Display Order'}
+                  </label>
+                  <input
+                    type="number"
+                    min={1}
+                    value={catFormOrder}
+                    onChange={(e) => setCatFormOrder(e.target.value)}
+                    className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none"
+                  />
+                  <p className="text-[10px] text-slate-400 mt-0.5">Sequence order (1, 2, ...)</p>
+                </div>
+              </div>
+
+              <div>
+                <label className="block font-bold text-slate-700 mb-1">
+                  {language === 'ar' ? 'اسم الفئة بالإنجليزية' : 'Category Name (English)'} <span className="text-rose-600">*</span>
+                </label>
+                <input
+                  type="text"
+                  required
+                  placeholder="e.g. Smart Municipal Services"
+                  value={catFormNameEn}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    setCatFormNameEn(val);
+                    if (!catFormCode || catFormCode === catFormNameEn.slice(0, -1)) {
+                      setCatFormCode(val);
+                    }
+                  }}
+                  className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none"
+                />
+              </div>
+
+              <div>
+                <label className="block font-bold text-slate-700 mb-1">
+                  {language === 'ar' ? 'اسم الفئة بالعربية' : 'Category Name (Arabic)'}
+                </label>
+                <input
+                  type="text"
+                  placeholder="مثال: الخدمات البلدية الذكية"
+                  value={catFormNameAr}
+                  onChange={(e) => setCatFormNameAr(e.target.value)}
+                  className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none font-arabic"
+                />
+              </div>
+
+              <div>
+                <label className="block font-bold text-slate-700 mb-1">
+                  {language === 'ar' ? 'الوصف والنطاق' : 'Description & Scope'}
+                </label>
+                <textarea
+                  rows={3}
+                  placeholder={language === 'ar' ? 'وصف معايير ومجال هذا التصنيف...' : 'Overview of indicators and standards evaluated under this domain...'}
+                  value={catFormDesc}
+                  onChange={(e) => setCatFormDesc(e.target.value)}
+                  className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none leading-relaxed text-xs"
+                />
+              </div>
+
+              <div className="flex justify-end space-x-2 rtl:space-x-reverse pt-4 border-t border-slate-100">
+                <button
+                  type="button"
+                  onClick={() => setShowAddCatModal(false)}
+                  disabled={catSubmitting}
+                  className="px-4 py-2 border border-slate-300 rounded-lg font-bold text-slate-600 hover:bg-slate-50 cursor-pointer disabled:opacity-50"
+                >
+                  {language === 'ar' ? 'إلغاء' : 'Cancel'}
+                </button>
+                <button
+                  type="submit"
+                  disabled={catSubmitting}
+                  className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-lg shadow-sm flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                >
+                  {catSubmitting ? (
+                    <>
+                      <div className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                      <span>{language === 'ar' ? 'جاري الحفظ...' : 'Saving...'}</span>
+                    </>
+                  ) : (
+                    <span>{language === 'ar' ? 'إضافة الفئة' : 'Create Category'}</span>
+                  )}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Edit Category Modal (Admin Only) */}
+      {editingCategory && isAdmin && (
+        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl shadow-2xl max-w-lg w-full p-6 relative animate-in fade-in zoom-in-95 duration-150 border border-slate-200">
+            <button
+              onClick={() => setEditingCategory(null)}
+              className="absolute top-4 right-4 rtl:left-4 rtl:right-auto text-slate-400 hover:text-slate-600 p-1 rounded-lg"
+            >
+              <X className="w-5 h-5" />
+            </button>
+
+            <div className="flex items-center space-x-2.5 rtl:space-x-reverse mb-1">
+              <div className="p-2.5 rounded-xl bg-amber-50 text-amber-600">
+                <Edit className="w-5 h-5" />
+              </div>
+              <div>
+                <h2 className="text-base font-bold text-navy-900">
+                  {language === 'ar' ? `تعديل فئة: ${editingCategory.name_ar || editingCategory.name_en}` : `Edit Category: ${editingCategory.name_en}`}
+                </h2>
+                <p className="text-xs text-slate-500">
+                  {editingCategory.question_count || 0} {language === 'ar' ? 'مؤشر مرتبط بهذه الفئة' : 'indicator(s) currently linked to this category.'}
+                </p>
+              </div>
+            </div>
+
+            {catFormError && (
+              <div className="mt-3 p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs flex items-center gap-2">
+                <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
+                <span>{catFormError}</span>
+              </div>
+            )}
+
+            <form onSubmit={handleSaveEditCategory} className="space-y-4 text-xs mt-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block font-bold text-slate-700 mb-1">
+                    {language === 'ar' ? 'رمز الفئة (Code)' : 'Category Code'} <span className="text-rose-600">*</span>
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={catFormCode}
+                    onChange={(e) => setCatFormCode(e.target.value)}
+                    className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none font-mono"
+                  />
+                  <p className="text-[10px] text-slate-400 mt-0.5">Unique system identifier</p>
+                </div>
+
+                <div>
+                  <label className="block font-bold text-slate-700 mb-1">
+                    {language === 'ar' ? 'ترتيب العرض' : 'Display Order'}
+                  </label>
+                  <input
+                    type="number"
+                    min={1}
+                    value={catFormOrder}
+                    onChange={(e) => setCatFormOrder(e.target.value)}
+                    className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none"
+                  />
+                  <p className="text-[10px] text-slate-400 mt-0.5">Sequence order (1, 2, ...)</p>
+                </div>
+              </div>
+
+              <div>
+                <label className="block font-bold text-slate-700 mb-1">
+                  {language === 'ar' ? 'اسم الفئة بالإنجليزية' : 'Category Name (English)'} <span className="text-rose-600">*</span>
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={catFormNameEn}
+                  onChange={(e) => setCatFormNameEn(e.target.value)}
+                  className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none"
+                />
+              </div>
+
+              <div>
+                <label className="block font-bold text-slate-700 mb-1">
+                  {language === 'ar' ? 'اسم الفئة بالعربية' : 'Category Name (Arabic)'}
+                </label>
+                <input
+                  type="text"
+                  value={catFormNameAr}
+                  onChange={(e) => setCatFormNameAr(e.target.value)}
+                  className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none font-arabic"
+                />
+              </div>
+
+              <div>
+                <label className="block font-bold text-slate-700 mb-1">
+                  {language === 'ar' ? 'الوصف والنطاق' : 'Description & Scope'}
+                </label>
+                <textarea
+                  rows={3}
+                  value={catFormDesc}
+                  onChange={(e) => setCatFormDesc(e.target.value)}
+                  className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none leading-relaxed text-xs"
+                />
+              </div>
+
+              <div className="flex items-center justify-between pt-4 border-t border-slate-100">
+                {(!editingCategory.question_count || editingCategory.question_count === 0) ? (
+                  <button
+                    type="button"
+                    onClick={() => handleDeleteCategory(editingCategory)}
+                    disabled={catSubmitting}
+                    className="px-3 py-1.5 text-xs text-rose-600 hover:bg-rose-50 border border-rose-200 rounded-lg font-bold inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                    <span>{language === 'ar' ? 'حذف الفئة' : 'Delete Category'}</span>
+                  </button>
+                ) : (
+                  <div className="text-[11px] text-slate-400 font-medium">
+                    {editingCategory.question_count} {language === 'ar' ? 'مؤشر مرتبط' : 'indicators attached'}
+                  </div>
+                )}
+
+                <div className="flex items-center space-x-2 rtl:space-x-reverse">
+                  <button
+                    type="button"
+                    onClick={() => setEditingCategory(null)}
+                    disabled={catSubmitting}
+                    className="px-4 py-2 border border-slate-300 rounded-lg font-bold text-slate-600 hover:bg-slate-50 cursor-pointer disabled:opacity-50"
+                  >
+                    {language === 'ar' ? 'إلغاء' : 'Cancel'}
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={catSubmitting}
+                    className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-lg shadow-sm flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                  >
+                    {catSubmitting ? (
+                      <>
+                        <div className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                        <span>{language === 'ar' ? 'جاري الحفظ...' : 'Saving...'}</span>
+                      </>
+                    ) : (
+                      <span>{language === 'ar' ? 'حفظ التعديلات' : 'Save Changes'}</span>
+                    )}
+                  </button>
+                </div>
+              </div>
+            </form>
           </div>
         </div>
       )}
