@@ -171,17 +171,17 @@ function syncUsersFromDisk() {
           if (existing) {
             db.prepare(`
               UPDATE users SET
-                full_name = COALESCE(?, full_name),
-                full_name_ar = COALESCE(?, full_name_ar),
-                avatar = COALESCE(?, avatar),
-                phone = COALESCE(?, phone),
-                bio = COALESCE(?, bio),
-                job_title = COALESCE(?, job_title),
-                organization = COALESCE(?, organization),
-                department = COALESCE(?, department),
-                governorate = COALESCE(?, governorate),
-                website = COALESCE(?, website),
-                linkedin_url = COALESCE(?, linkedin_url),
+                full_name = CASE WHEN full_name IS NOT NULL AND full_name != '' THEN full_name ELSE ? END,
+                full_name_ar = CASE WHEN full_name_ar IS NOT NULL AND full_name_ar != '' THEN full_name_ar ELSE ? END,
+                avatar = CASE WHEN avatar IS NOT NULL AND avatar != '' THEN avatar ELSE ? END,
+                phone = CASE WHEN phone IS NOT NULL AND phone != '' THEN phone ELSE ? END,
+                bio = CASE WHEN bio IS NOT NULL AND bio != '' THEN bio ELSE ? END,
+                job_title = CASE WHEN job_title IS NOT NULL AND job_title != '' THEN job_title ELSE ? END,
+                organization = CASE WHEN organization IS NOT NULL AND organization != '' THEN organization ELSE ? END,
+                department = CASE WHEN department IS NOT NULL AND department != '' THEN department ELSE ? END,
+                governorate = CASE WHEN governorate IS NOT NULL AND governorate != '' THEN governorate ELSE ? END,
+                website = CASE WHEN website IS NOT NULL AND website != '' THEN website ELSE ? END,
+                linkedin_url = CASE WHEN linkedin_url IS NOT NULL AND linkedin_url != '' THEN linkedin_url ELSE ? END,
                 active = COALESCE(?, active)
               WHERE id = ?
             `).run(

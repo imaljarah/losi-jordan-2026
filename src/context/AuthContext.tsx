@@ -29,7 +29,15 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [user, setUser] = useState<User | null>(() => {
     try {
       const cached = localStorage.getItem('losi_user_cache');
-      return cached ? JSON.parse(cached) : null;
+      if (!cached) return null;
+      const u = JSON.parse(cached);
+      if (u?.email) {
+        const savedAvatar = localStorage.getItem(`losi_avatar_${u.email.toLowerCase()}`);
+        if (savedAvatar) {
+          u.avatar = savedAvatar;
+        }
+      }
+      return u;
     } catch {
       return null;
     }
@@ -51,10 +59,27 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       });
       if (res.ok) {
         const data = await res.json();
-        setUser(data.user);
-        if (data.user) {
-          localStorage.setItem('losi_user_cache', JSON.stringify(data.user));
+        let activeUser = data.user;
+        if (activeUser?.email) {
+          const emailKey = activeUser.email.toLowerCase();
+          const savedAvatar = localStorage.getItem(`losi_avatar_${emailKey}`);
+          if (!activeUser.avatar && savedAvatar) {
+            activeUser = { ...activeUser, avatar: savedAvatar };
+            // Sync saved avatar back to server
+            fetch('/api/profile', {
+              method: 'PUT',
+              headers: {
+                'Content-Type': 'application/json',
+                Authorization: `Bearer ${token}`
+              },
+              body: JSON.stringify({ avatar: savedAvatar })
+            }).catch(() => {});
+          } else if (activeUser.avatar) {
+            localStorage.setItem(`losi_avatar_${emailKey}`, activeUser.avatar);
+          }
+          localStorage.setItem('losi_user_cache', JSON.stringify(activeUser));
         }
+        setUser(activeUser);
         setEvaluator(data.evaluator || null);
       } else {
         localStorage.removeItem('losi_auth_token');
@@ -85,10 +110,27 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       if (res.ok) {
         const data = await res.json();
         localStorage.setItem('losi_auth_token', data.token);
-        if (data.user) {
-          localStorage.setItem('losi_user_cache', JSON.stringify(data.user));
+        let activeUser = data.user;
+        if (activeUser?.email) {
+          const emailKey = activeUser.email.toLowerCase();
+          const savedAvatar = localStorage.getItem(`losi_avatar_${emailKey}`);
+          if (!activeUser.avatar && savedAvatar) {
+            activeUser = { ...activeUser, avatar: savedAvatar };
+            // Sync avatar back to server
+            fetch('/api/profile', {
+              method: 'PUT',
+              headers: {
+                'Content-Type': 'application/json',
+                Authorization: `Bearer ${data.token}`
+              },
+              body: JSON.stringify({ avatar: savedAvatar })
+            }).catch(() => {});
+          } else if (activeUser.avatar) {
+            localStorage.setItem(`losi_avatar_${emailKey}`, activeUser.avatar);
+          }
+          localStorage.setItem('losi_user_cache', JSON.stringify(activeUser));
         }
-        setUser(data.user);
+        setUser(activeUser);
         setEvaluator(data.evaluator || null);
         return true;
       }
@@ -102,6 +144,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const logout = () => {
     localStorage.removeItem('losi_auth_token');
     localStorage.removeItem('losi_user_cache');
+    // Note: Retain user's custom avatar in localStorage (`losi_avatar_${email}`) so it survives logout and relogin
     setUser(null);
     setEvaluator(null);
   };
@@ -151,8 +194,17 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         return { success: false, error: data.error || 'Failed to update profile' };
       }
       if (data.user) {
-        localStorage.setItem('losi_user_cache', JSON.stringify(data.user));
-        setUser(data.user);
+        let activeUser = data.user;
+        if (activeUser?.email) {
+          const emailKey = activeUser.email.toLowerCase();
+          if (activeUser.avatar) {
+            localStorage.setItem(`losi_avatar_${emailKey}`, activeUser.avatar);
+          } else if (profileData.avatar === '') {
+            localStorage.removeItem(`losi_avatar_${emailKey}`);
+          }
+          localStorage.setItem('losi_user_cache', JSON.stringify(activeUser));
+        }
+        setUser(activeUser);
       }
       if (data.evaluator) {
         setEvaluator(data.evaluator);

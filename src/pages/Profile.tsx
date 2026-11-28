@@ -161,11 +161,20 @@ export const Profile: React.FC<ProfileProps> = ({ onNavigate }) => {
         ctx?.drawImage(img, 0, 0, width, height);
         const compressed = canvas.toDataURL('image/jpeg', 0.88);
         setAvatar(compressed);
-        setSuccessMessage(language === 'ar' ? 'تم اختيار وتجهيز الصورة بنجاح! اضغط على "حفظ التعديلات" لتثبيت التغيير.' : 'Photo selected & optimized! Click "Save Changes" to apply.');
+        if (user?.email) {
+          localStorage.setItem(`losi_avatar_${user.email.toLowerCase()}`, compressed);
+        }
+        updateProfile({ avatar: compressed });
+        setSuccessMessage(language === 'ar' ? 'تم رفع وحفظ الصورة الشخصية بنجاح!' : 'Profile photo uploaded and saved successfully!');
       };
       img.onerror = () => {
-        setAvatar(event.target?.result as string);
-        setSuccessMessage(language === 'ar' ? 'تم اختيار الصورة! اضغط على "حفظ التعديلات" لتثبيت التغيير.' : 'Image selected! Click "Save Changes" to apply.');
+        const raw = event.target?.result as string;
+        setAvatar(raw);
+        if (user?.email) {
+          localStorage.setItem(`losi_avatar_${user.email.toLowerCase()}`, raw);
+        }
+        updateProfile({ avatar: raw });
+        setSuccessMessage(language === 'ar' ? 'تم اختيار وحفظ الصورة بنجاح!' : 'Photo selected and saved successfully!');
       };
     };
     reader.readAsDataURL(file);
@@ -176,6 +185,11 @@ export const Profile: React.FC<ProfileProps> = ({ onNavigate }) => {
     if (fileInputRef.current) {
       fileInputRef.current.value = '';
     }
+    if (user?.email) {
+      localStorage.removeItem(`losi_avatar_${user.email.toLowerCase()}`);
+    }
+    updateProfile({ avatar: '' });
+    setSuccessMessage(language === 'ar' ? 'تمت إزالة الصورة الشخصية وحفظ التغيير.' : 'Profile photo removed and saved.');
   };
 
   const handleReset = () => {
@@ -488,7 +502,11 @@ export const Profile: React.FC<ProfileProps> = ({ onNavigate }) => {
               type="button"
               onClick={() => {
                 setAvatar(presetUrl);
-                setSuccessMessage(language === 'ar' ? 'تم اختيار الصورة الجاهزة! اضغط حفظ التعديلات.' : 'Preset avatar selected! Click Save Profile Changes to apply.');
+                if (user?.email) {
+                  localStorage.setItem(`losi_avatar_${user.email.toLowerCase()}`, presetUrl);
+                }
+                updateProfile({ avatar: presetUrl });
+                setSuccessMessage(language === 'ar' ? 'تم اختيار وتطبيق وحفظ الصورة الجاهزة بنجاح!' : 'Preset avatar selected and saved successfully!');
               }}
               className={`w-12 h-12 rounded-xl overflow-hidden shrink-0 border-2 transition-all cursor-pointer ${
                 avatar === presetUrl ? 'border-blue-600 scale-105 shadow-md' : 'border-slate-200 hover:border-slate-400 opacity-80 hover:opacity-100'
