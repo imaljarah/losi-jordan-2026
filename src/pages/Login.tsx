@@ -14,6 +14,7 @@ import {
   CheckCircle2,
   ArrowRight
 } from 'lucide-react';
+import { JordanFlag } from '../components/JordanFlag';
 
 export const Login: React.FC = () => {
   const { login } = useAuth();
@@ -53,14 +54,8 @@ export const Login: React.FC = () => {
       {/* Top Header Bar */}
       <header className="px-6 py-4 flex items-center justify-between border-b border-slate-800 bg-slate-950/60 backdrop-blur-sm">
         <div className="flex items-center space-x-3 rtl:space-x-reverse">
-          {/* Jordan Flag Emblem */}
-          <div className="w-9 h-9 rounded-lg bg-navy-900 flex items-center justify-center text-white shadow-md relative overflow-hidden border border-slate-700">
-            <div className="absolute top-0 left-0 right-0 h-1/3 bg-black"></div>
-            <div className="absolute top-1/3 left-0 right-0 h-1/3 bg-white"></div>
-            <div className="absolute top-2/3 left-0 right-0 h-1/3 bg-[#007A3D]"></div>
-            <div className="absolute top-0 left-0 bottom-0 w-0 h-0 border-t-[18px] border-t-transparent border-b-[18px] border-b-transparent border-l-[18px] border-l-[#CE1126]"></div>
-            <span className="relative z-10 text-[10px] font-bold text-white drop-shadow">JO</span>
-          </div>
+          {/* Official Jordan Flag */}
+          <JordanFlag className="w-10 h-5.5 rounded shadow-md border border-slate-700/60" />
 
           <div>
             <h1 className="text-white font-extrabold text-base tracking-tight">
@@ -89,8 +84,11 @@ export const Login: React.FC = () => {
           
           {/* Card Brand Banner */}
           <div className="bg-gradient-to-r from-navy-950 via-navy-900 to-navy-950 p-6 text-white text-center relative">
-            <div className="inline-flex items-center justify-center p-3 rounded-xl bg-blue-600/30 border border-blue-400/40 text-blue-300 mb-3 shadow-inner">
-              <Building2 className="w-7 h-7" />
+            <div className="flex items-center justify-center space-x-3 rtl:space-x-reverse mb-3">
+              <div className="inline-flex items-center justify-center p-2.5 rounded-xl bg-blue-600/30 border border-blue-400/40 text-blue-300 shadow-inner">
+                <Building2 className="w-6 h-6" />
+              </div>
+              <JordanFlag className="w-12 h-6.5 rounded shadow-md border border-slate-700/60" />
             </div>
             <h2 className="text-lg sm:text-xl font-black tracking-tight">
               {t('auth.login_title')}

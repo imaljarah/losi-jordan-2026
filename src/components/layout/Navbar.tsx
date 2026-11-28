@@ -3,6 +3,7 @@ import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { Globe, Shield, UserCheck, ChevronDown, Award, LogOut, KeyRound } from 'lucide-react';
 import { ChangePasswordModal } from '../ChangePasswordModal';
+import { JordanFlag } from '../JordanFlag';
 
 interface NavbarProps {
   onToggleSidebar: () => void;
@@ -34,14 +35,8 @@ export const Navbar: React.FC<NavbarProps> = ({ onToggleSidebar }) => {
           </button>
 
           <div className="flex items-center space-x-3 rtl:space-x-reverse">
-            {/* Jordan Flag Emblem */}
-            <div className="w-9 h-9 rounded-lg bg-navy-900 flex items-center justify-center text-white shadow-md relative overflow-hidden border border-slate-700">
-              <div className="absolute top-0 left-0 right-0 h-1/3 bg-black"></div>
-              <div className="absolute top-1/3 left-0 right-0 h-1/3 bg-white"></div>
-              <div className="absolute top-2/3 left-0 right-0 h-1/3 bg-[#007A3D]"></div>
-              <div className="absolute top-0 left-0 bottom-0 w-0 h-0 border-t-[18px] border-t-transparent border-b-[18px] border-b-transparent border-l-[18px] border-l-[#CE1126]"></div>
-              <span className="relative z-10 text-[10px] font-bold text-white drop-shadow">JO</span>
-            </div>
+            {/* Official Jordan Flag */}
+            <JordanFlag className="w-10 h-5.5 rounded shadow-sm border border-slate-300/80" />
 
             <div>
               <div className="flex items-center space-x-2 rtl:space-x-reverse">
