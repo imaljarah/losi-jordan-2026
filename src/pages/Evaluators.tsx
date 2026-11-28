@@ -84,6 +84,7 @@ export const Evaluators: React.FC<EvaluatorsProps> = ({ onNavigate }) => {
 
   const handleOpenEdit = (e: Evaluator) => {
     setEditingEvaluator(e);
+    setFormError(null);
     setFormName(e.full_name);
     setFormEmail(e.email || '');
     setFormPhone(e.phone || '');
@@ -125,23 +126,39 @@ export const Evaluators: React.FC<EvaluatorsProps> = ({ onNavigate }) => {
   const handleSaveEdit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!editingEvaluator) return;
+    setFormError(null);
+    setIsSubmitting(true);
     try {
+      const token = localStorage.getItem('losi_auth_token');
       const res = await fetch(`/api/evaluators/${editingEvaluator.id}`, {
         method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {})
+        },
         body: JSON.stringify({
           full_name: formName,
           email: formEmail,
           phone: formPhone
         })
       });
+      const data = await res.json().catch(() => ({}));
       if (res.ok) {
         setEditingEvaluator(null);
-        showToast('Assessor contact info updated successfully');
-        fetchEvaluators();
+        showToast(
+          formEmail 
+            ? `Assessor email resolved & account activated! Default password: Evaluator@2026`
+            : `Assessor contact details updated successfully`
+        );
+        await fetchEvaluators();
+      } else {
+        setFormError(data.error || 'Failed to update contact info');
       }
-    } catch (err) {
+    } catch (err: any) {
       console.error(err);
+      setFormError(err.message || 'Network error while updating contact info');
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -583,6 +600,13 @@ export const Evaluators: React.FC<EvaluatorsProps> = ({ onNavigate }) => {
             </p>
 
             <form onSubmit={handleSaveEdit} className="space-y-4 text-xs">
+              {formError && (
+                <div className="p-2.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-800 text-xs font-semibold flex items-center gap-2">
+                  <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0" />
+                  <span>{formError}</span>
+                </div>
+              )}
+
               <div>
                 <label className="block font-bold text-slate-700 mb-1">Full Name (Arabic)</label>
                 <input
@@ -604,7 +628,7 @@ export const Evaluators: React.FC<EvaluatorsProps> = ({ onNavigate }) => {
                   className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none font-mono"
                 />
                 <p className="text-[10px] text-slate-500 mt-1">
-                  Entering a valid email automatically enables account invitation and login access.
+                  Entering a valid email automatically activates account credentials (Password: Evaluator@2026).
                 </p>
               </div>
 
@@ -636,15 +660,24 @@ export const Evaluators: React.FC<EvaluatorsProps> = ({ onNavigate }) => {
                   <button
                     type="button"
                     onClick={() => setEditingEvaluator(null)}
-                    className="px-4 py-2 border border-slate-300 rounded-lg font-bold text-slate-600 hover:bg-slate-50 cursor-pointer"
+                    disabled={isSubmitting}
+                    className="px-4 py-2 border border-slate-300 rounded-lg font-bold text-slate-600 hover:bg-slate-50 cursor-pointer disabled:opacity-50"
                   >
                     Cancel
                   </button>
                   <button
                     type="submit"
-                    className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-lg shadow-sm cursor-pointer"
+                    disabled={isSubmitting}
+                    className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-lg shadow-sm cursor-pointer disabled:opacity-50 flex items-center gap-1.5"
                   >
-                    Save Contact Info
+                    {isSubmitting ? (
+                      <>
+                        <div className="w-3 h-3 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                        <span>Saving...</span>
+                      </>
+                    ) : (
+                      <span>Save Contact Info</span>
+                    )}
                   </button>
                 </div>
               </div>

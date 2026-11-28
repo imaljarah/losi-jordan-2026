@@ -924,37 +924,81 @@ app.post('/api/evaluators', (req, res) => {
 });
 
 app.put('/api/evaluators/:id', (req, res) => {
-  const { full_name, email, phone, account_status } = req.body;
-  const existing = db.prepare('SELECT * FROM evaluators WHERE id = ?').get(req.params.id);
-  if (!existing) return res.status(404).json({ error: 'Evaluator not found' });
+  try {
+    const { full_name, email, phone, account_status } = req.body;
+    const existing = db.prepare('SELECT * FROM evaluators WHERE id = ?').get(req.params.id);
+    if (!existing) return res.status(404).json({ error: 'Evaluator not found' });
 
-  const emailRegex = /^[\w\.-]+@[\w\.-]+\.\w+$/;
-  const isValid = Boolean(email && emailRegex.test(email.trim()));
-  const needsReview = !isValid;
-  const reviewReason = needsReview ? 'Missing or malformed email address; requires administrator review before invitation' : null;
-  const status = account_status || (needsReview ? 'Action Required' : (existing.user_id ? 'Active' : 'Pending Invitation'));
+    const trimmedEmail = email ? email.trim() : '';
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    const isValid = Boolean(trimmedEmail && emailRegex.test(trimmedEmail));
+    const needsReview = !isValid;
+    const reviewReason = needsReview ? 'Missing or malformed email address; requires administrator review before invitation' : null;
+    const status = account_status || (needsReview ? 'Action Required' : 'Active');
 
-  db.prepare(`
-    UPDATE evaluators
-    SET full_name = ?, email = ?, phone = ?, is_email_valid = ?, needs_review = ?, review_reason = ?, account_status = ?, updated_at = datetime('now')
-    WHERE id = ?
-  `).run(full_name, email, phone, isValid ? 1 : 0, needsReview ? 1 : 0, reviewReason, status, req.params.id);
+    db.prepare(`
+      UPDATE evaluators
+      SET full_name = ?, email = ?, phone = ?, is_email_valid = ?, needs_review = ?, review_reason = ?, account_status = ?, updated_at = datetime('now')
+      WHERE id = ?
+    `).run(full_name, trimmedEmail || null, phone || null, isValid ? 1 : 0, needsReview ? 1 : 0, reviewReason, status, req.params.id);
 
-  // If email was fixed and valid, ensure user account is created or updated
-  if (isValid && email) {
-    let user = db.prepare('SELECT id FROM users WHERE LOWER(email) = ?').get(email.toLowerCase().trim());
-    let uId = user ? user.id : generateUUID();
-    if (!user) {
+    // If email was fixed and valid, ensure user account is created or updated
+    if (isValid && trimmedEmail) {
+      const normalizedEmail = trimmedEmail.toLowerCase();
+      let uId = existing.user_id;
+
+      // Check if user by email already exists
+      const existingUserByEmail = db.prepare('SELECT id FROM users WHERE LOWER(email) = ?').get(normalizedEmail);
+
+      if (existingUserByEmail) {
+        uId = existingUserByEmail.id;
+        db.prepare(`
+          UPDATE users SET full_name = ?, full_name_ar = ?, phone = ?, role = 'evaluator', active = 1, updated_at = CURRENT_TIMESTAMP WHERE id = ?
+        `).run(full_name, full_name, phone || null, uId);
+      } else if (uId) {
+        db.prepare(`
+          UPDATE users SET email = ?, full_name = ?, full_name_ar = ?, phone = ?, active = 1, updated_at = CURRENT_TIMESTAMP WHERE id = ?
+        `).run(normalizedEmail, full_name, full_name, phone || null, uId);
+      } else {
+        uId = generateUUID();
+        db.prepare(`
+          INSERT INTO users (id, email, password_hash, full_name, full_name_ar, role, phone, active)
+          VALUES (?, ?, ?, ?, ?, 'evaluator', ?, 1)
+        `).run(uId, normalizedEmail, hashPassword('Evaluator@2026'), full_name, full_name, phone || null);
+      }
+
       db.prepare(`
-        INSERT INTO users (id, email, password_hash, full_name, role, phone, active)
-        VALUES (?, ?, ?, ?, 'evaluator', ?, 1)
-      `).run(uId, email.toLowerCase().trim(), hashPassword('Evaluator@2026'), full_name, phone);
+        UPDATE evaluators SET user_id = ?, account_status = 'Active' WHERE id = ?
+      `).run(uId, req.params.id);
     }
-    db.prepare('UPDATE evaluators SET user_id = ? WHERE id = ?').run(uId, req.params.id);
-  }
 
-  logAudit('evaluators', req.params.id, 'UPDATE', null, 'Administrator', existing, req.body, req);
-  res.json({ success: true });
+    // Persist changes to data/assessors.json
+    try {
+      const accPath = path.join(ROOT_DIR, 'data', 'assessors.json');
+      if (fs.existsSync(accPath)) {
+        const accList = JSON.parse(fs.readFileSync(accPath, 'utf8'));
+        const idx = accList.findIndex(a => a.id === req.params.id);
+        if (idx !== -1) {
+          accList[idx].name = full_name;
+          accList[idx].email = trimmedEmail || null;
+          accList[idx].phone = phone || null;
+          accList[idx].is_email_valid = isValid;
+          accList[idx].needs_review = needsReview;
+          accList[idx].review_reason = reviewReason;
+          accList[idx].account_status = status;
+          fs.writeFileSync(accPath, JSON.stringify(accList, null, 2), 'utf8');
+        }
+      }
+    } catch (fsErr) {
+      console.error('Assessor JSON sync note:', fsErr.message);
+    }
+
+    logAudit('evaluators', req.params.id, 'UPDATE', null, 'Administrator', existing, req.body, req);
+    res.json({ success: true, message: 'Assessor contact details updated successfully' });
+  } catch (err) {
+    console.error('Error updating evaluator:', err);
+    res.status(500).json({ error: err.message || 'Failed to update evaluator contact details' });
+  }
 });
 
 app.post('/api/evaluators/:id/invite', (req, res) => {

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { Globe, Shield, UserCheck, ChevronDown, LogOut, KeyRound, User as UserIcon } from 'lucide-react';
@@ -14,6 +14,25 @@ export const Navbar: React.FC<NavbarProps> = ({ onToggleSidebar, onNavigate }) =
   const { user, evaluator, role, quickSwitch, logout } = useAuth();
   const { language, setLanguage, t } = useLanguage();
   const [showPasswordModal, setShowPasswordModal] = useState(false);
+  const [evaluatorsList, setEvaluatorsList] = useState<any[]>([]);
+
+  useEffect(() => {
+    if (role === 'admin') {
+      const loadEvaluators = () => {
+        fetch('/api/evaluators')
+          .then((res) => (res.ok ? res.json() : []))
+          .then((data) => {
+            if (Array.isArray(data)) {
+              setEvaluatorsList(data.filter((e) => e.email && e.email.trim() !== ''));
+            }
+          })
+          .catch(() => {});
+      };
+      loadEvaluators();
+      window.addEventListener('losi-data-changed', loadEvaluators);
+      return () => window.removeEventListener('losi-data-changed', loadEvaluators);
+    }
+  }, [role]);
 
   const handleLanguageToggle = () => {
     setLanguage(language === 'en' ? 'ar' : 'en');
@@ -62,12 +81,22 @@ export const Navbar: React.FC<NavbarProps> = ({ onToggleSidebar, onNavigate }) =
               >
                 <option value="admin">Administrator (Lead Admin)</option>
                 <optgroup label="Simulate Evaluator Workspace">
-                  <option value="i.aljarah@ju.edu.jo">Dr. Ibrahim Al-Jarrah (Irbid)</option>
-                  <option value="m_hadidi99@yahoo.com">Mohammad Al-Hadidi (As-Salt)</option>
-                  <option value="dr.falhammad@bau.edu.jo">Dr. Fawwaz Al-Hammad (As-Salt)</option>
-                  <option value="o.hujran@uaeu.ac.ae">Dr. Omar Al-Hujran (Amman)</option>
-                  <option value="shrouq.farajat@gmail.com">Shrouq Al-Farajat (Petra)</option>
-                  <option value="nemerw@gmail.com">Nemer Wahbeh</option>
+                  {evaluatorsList.length > 0 ? (
+                    evaluatorsList.map((ev) => (
+                      <option key={ev.id} value={ev.email}>
+                        {ev.full_name} ({ev.email})
+                      </option>
+                    ))
+                  ) : (
+                    <>
+                      <option value="i.aljarah@ju.edu.jo">Dr. Ibrahim Al-Jarrah (Irbid)</option>
+                      <option value="m_hadidi99@yahoo.com">Mohammad Al-Hadidi (As-Salt)</option>
+                      <option value="dr.falhammad@bau.edu.jo">Dr. Fawwaz Al-Hammad (As-Salt)</option>
+                      <option value="o.hujran@uaeu.ac.ae">Dr. Omar Al-Hujran (Amman)</option>
+                      <option value="shrouq.farajat@gmail.com">Shrouq Al-Farajat (Petra)</option>
+                      <option value="nemerw@gmail.com">Nemer Wahbeh</option>
+                    </>
+                  )}
                 </optgroup>
               </select>
             </div>
