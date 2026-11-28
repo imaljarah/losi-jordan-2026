@@ -19,7 +19,8 @@ import {
   ChevronDown,
   Info,
   Shield,
-  Trash2
+  Trash2,
+  AlertTriangle
 } from 'lucide-react';
 
 export const Questions: React.FC = () => {
@@ -53,6 +54,12 @@ export const Questions: React.FC = () => {
   const [catFormOrder, setCatFormOrder] = useState<number | string>(1);
   const [catFormError, setCatFormError] = useState<string | null>(null);
   const [catSubmitting, setCatSubmitting] = useState(false);
+
+  // Category deletion state
+  const [categoryToDelete, setCategoryToDelete] = useState<Category | null>(null);
+  const [deleteCascadeConfirm, setDeleteCascadeConfirm] = useState(false);
+  const [catDeleting, setCatDeleting] = useState(false);
+  const [catDeleteError, setCatDeleteError] = useState<string | null>(null);
 
   // Form state
   const [formCode, setFormCode] = useState('');
@@ -186,45 +193,58 @@ export const Questions: React.FC = () => {
     }
   };
 
-  const handleDeleteCategory = async (c: Category) => {
-    if (c.question_count && c.question_count > 0) {
-      alert(language === 'ar' 
-        ? `لا يمكن حذف هذه الفئة لأنها تحتوي على ${c.question_count} معيار/سؤال. يرجى إعادة تعيين أو حذف الأسئلة أولاً.`
-        : `Cannot delete category: contains ${c.question_count} active indicators. Reassign or remove questions first.`
+  const handlePromptDeleteCategory = (c: Category) => {
+    setCategoryToDelete(c);
+    setDeleteCascadeConfirm(false);
+    setCatDeleteError(null);
+  };
+
+  const handleConfirmDeleteCategory = async () => {
+    if (!categoryToDelete) return;
+    const hasQuestions = (categoryToDelete.question_count || 0) > 0;
+    if (hasQuestions && !deleteCascadeConfirm) {
+      setCatDeleteError(language === 'ar'
+        ? 'يرجى تأكيد رغبتك في حذف الفئة وجميع المؤشرات المرتبطة بها.'
+        : 'Please confirm that you want to delete the category and all its attached indicators.'
       );
       return;
     }
-    if (!confirm(language === 'ar' 
-      ? `هل أنت متأكد من حذف الفئة "${c.name_ar || c.name_en}"؟`
-      : `Are you sure you want to delete category "${c.name_en}"?`
-    )) {
-      return;
-    }
-    setCatSubmitting(true);
+
+    setCatDeleting(true);
+    setCatDeleteError(null);
     try {
       const token = localStorage.getItem('losi_auth_token');
-      const res = await fetch(`/api/categories/${c.id}`, {
+      const url = `/api/categories/${categoryToDelete.id}${hasQuestions ? '?cascade=true' : ''}`;
+      const res = await fetch(url, {
         method: 'DELETE',
         headers: {
+          'Content-Type': 'application/json',
           ...(token ? { Authorization: `Bearer ${token}` } : {})
-        }
+        },
+        body: JSON.stringify({ cascade: hasQuestions })
       });
       const data = await res.json();
       if (res.ok) {
-        setEditingCategory(null);
-        showToast(language === 'ar' ? `تم حذف الفئة بنجاح` : `Category deleted successfully`);
-        if (selectedCategory === c.code) {
+        showToast(language === 'ar' 
+          ? `تم حذف الفئة "${categoryToDelete.name_ar || categoryToDelete.name_en}" بنجاح` 
+          : `Category "${categoryToDelete.name_en}" deleted successfully`
+        );
+        if (selectedCategory === categoryToDelete.code) {
           setSelectedCategory('all');
+        }
+        setCategoryToDelete(null);
+        if (editingCategory?.id === categoryToDelete.id) {
+          setEditingCategory(null);
         }
         await fetchQuestions();
         window.dispatchEvent(new Event('losi-data-changed'));
       } else {
-        setCatFormError(data.error || 'Failed to delete category');
+        setCatDeleteError(data.error || 'Failed to delete category');
       }
     } catch (err: any) {
-      setCatFormError(err.message || 'Network error while deleting category');
+      setCatDeleteError(err.message || 'Network error while deleting category');
     } finally {
-      setCatSubmitting(false);
+      setCatDeleting(false);
     }
   };
 
@@ -463,20 +483,36 @@ export const Questions: React.FC = () => {
                   {c.question_count !== undefined ? `(${c.question_count})` : ''}
                 </button>
                 {isAdmin && (
-                  <button
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      handleOpenEditCategory(c);
-                    }}
-                    title={language === 'ar' ? `تعديل فئة: ${c.name_ar || c.name_en}` : `Edit Category: ${c.name_en}`}
-                    className={`px-2 py-1.5 transition-colors cursor-pointer border-l rtl:border-r rtl:border-l-0 ${
-                      isSelected
-                        ? 'bg-blue-700 text-blue-100 hover:bg-blue-800 border-blue-500'
-                        : 'bg-slate-200 text-slate-600 hover:bg-slate-300 border-slate-300'
-                    }`}
-                  >
-                    <Edit className="w-3 h-3" />
-                  </button>
+                  <>
+                    <button
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleOpenEditCategory(c);
+                      }}
+                      title={language === 'ar' ? `تعديل فئة: ${c.name_ar || c.name_en}` : `Edit Category: ${c.name_en}`}
+                      className={`px-2 py-1.5 transition-colors cursor-pointer border-l rtl:border-r rtl:border-l-0 ${
+                        isSelected
+                          ? 'bg-blue-700 text-blue-100 hover:bg-blue-800 border-blue-500'
+                          : 'bg-slate-200 text-slate-600 hover:bg-slate-300 border-slate-300'
+                      }`}
+                    >
+                      <Edit className="w-3 h-3" />
+                    </button>
+                    <button
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handlePromptDeleteCategory(c);
+                      }}
+                      title={language === 'ar' ? `حذف فئة: ${c.name_ar || c.name_en}` : `Delete Category: ${c.name_en}`}
+                      className={`px-2 py-1.5 transition-colors cursor-pointer border-l rtl:border-r rtl:border-l-0 ${
+                        isSelected
+                          ? 'bg-blue-700 text-rose-200 hover:bg-rose-600 hover:text-white border-blue-500'
+                          : 'bg-slate-200 text-slate-500 hover:bg-rose-100 hover:text-rose-600 border-slate-300'
+                      }`}
+                    >
+                      <Trash2 className="w-3 h-3" />
+                    </button>
+                  </>
                 )}
               </div>
             );
@@ -1130,21 +1166,15 @@ export const Questions: React.FC = () => {
               </div>
 
               <div className="flex items-center justify-between pt-4 border-t border-slate-100">
-                {(!editingCategory.question_count || editingCategory.question_count === 0) ? (
-                  <button
-                    type="button"
-                    onClick={() => handleDeleteCategory(editingCategory)}
-                    disabled={catSubmitting}
-                    className="px-3 py-1.5 text-xs text-rose-600 hover:bg-rose-50 border border-rose-200 rounded-lg font-bold inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
-                  >
-                    <Trash2 className="w-3.5 h-3.5" />
-                    <span>{language === 'ar' ? 'حذف الفئة' : 'Delete Category'}</span>
-                  </button>
-                ) : (
-                  <div className="text-[11px] text-slate-400 font-medium">
-                    {editingCategory.question_count} {language === 'ar' ? 'مؤشر مرتبط' : 'indicators attached'}
-                  </div>
-                )}
+                <button
+                  type="button"
+                  onClick={() => handlePromptDeleteCategory(editingCategory)}
+                  disabled={catSubmitting}
+                  className="px-3 py-1.5 text-xs text-rose-600 hover:bg-rose-50 border border-rose-200 rounded-lg font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                  <span>{language === 'ar' ? 'حذف الفئة' : 'Delete Category'}</span>
+                </button>
 
                 <div className="flex items-center space-x-2 rtl:space-x-reverse">
                   <button
@@ -1172,6 +1202,123 @@ export const Questions: React.FC = () => {
                 </div>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* Delete Category Confirmation Modal */}
+      {categoryToDelete && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+          <div className="bg-white rounded-2xl shadow-2xl max-w-md w-full overflow-hidden border border-slate-200 animate-in fade-in zoom-in-95 duration-150">
+            {/* Modal Header */}
+            <div className="px-6 py-4 bg-rose-50 border-b border-rose-100 flex items-center justify-between">
+              <div className="flex items-center space-x-2.5 rtl:space-x-reverse">
+                <div className="p-2 bg-rose-100 rounded-lg text-rose-600">
+                  <Trash2 className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="font-extrabold text-navy-900 text-sm">
+                    {language === 'ar' ? 'حذف فئة التقييم' : 'Delete Assessment Category'}
+                  </h3>
+                  <p className="text-[11px] text-rose-700 font-medium">
+                    {categoryToDelete.name_en} {categoryToDelete.name_ar ? `(${categoryToDelete.name_ar})` : ''}
+                  </p>
+                </div>
+              </div>
+              <button
+                onClick={() => setCategoryToDelete(null)}
+                disabled={catDeleting}
+                className="p-1 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-white/80 transition-colors cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            {/* Modal Body */}
+            <div className="p-6 space-y-4 text-xs">
+              {catDeleteError && (
+                <div className="p-3 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 flex items-start gap-2">
+                  <AlertCircle className="w-4 h-4 text-rose-500 shrink-0 mt-0.5" />
+                  <span>{catDeleteError}</span>
+                </div>
+              )}
+
+              {(categoryToDelete.question_count || 0) > 0 ? (
+                <div className="space-y-3">
+                  <div className="p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 space-y-1.5">
+                    <div className="flex items-center gap-2 font-bold text-amber-800">
+                      <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0" />
+                      <span>
+                        {language === 'ar' 
+                          ? `تحتوي هذه الفئة على ${categoryToDelete.question_count} مؤشراً/سؤالاً نشطاً!` 
+                          : `This category has ${categoryToDelete.question_count} active indicators!`}
+                      </span>
+                    </div>
+                    <p className="text-[11px] text-amber-700 leading-relaxed">
+                      {language === 'ar'
+                        ? `سيؤدي حذف هذه الفئة إلى حذف جميع المؤشرات والأسئلة المرتبطة بها (${categoryToDelete.question_count} سؤال) وبيانات التقييم التابعة لها بشكل نهائي.`
+                        : `Deleting this category will cascade and remove all ${categoryToDelete.question_count} questions/indicators and their associated assessment data.`
+                      }
+                    </p>
+                  </div>
+
+                  <label className="flex items-start space-x-2.5 rtl:space-x-reverse p-3 rounded-xl border border-rose-200 bg-rose-50/50 cursor-pointer select-none">
+                    <input
+                      type="checkbox"
+                      checked={deleteCascadeConfirm}
+                      onChange={(e) => {
+                        setDeleteCascadeConfirm(e.target.checked);
+                        setCatDeleteError(null);
+                      }}
+                      className="mt-0.5 rounded text-rose-600 focus:ring-rose-500"
+                    />
+                    <span className="text-[11px] font-bold text-rose-900 leading-tight">
+                      {language === 'ar'
+                        ? `أؤكد رغبتي في حذف الفئة وحذف كافة الأسئلة (${categoryToDelete.question_count} مؤشر) نهائياً.`
+                        : `I understand and confirm deleting this category and all its ${categoryToDelete.question_count} indicators permanently.`
+                      }
+                    </span>
+                  </label>
+                </div>
+              ) : (
+                <p className="text-slate-600 leading-relaxed">
+                  {language === 'ar'
+                    ? `هل أنت متأكد من حذف الفئة "${categoryToDelete.name_ar || categoryToDelete.name_en}" (${categoryToDelete.code})؟ لا توجد أي مؤشرات تابعة لها حالياً.`
+                    : `Are you sure you want to permanently delete category "${categoryToDelete.name_en}" (${categoryToDelete.code})? It currently contains 0 questions.`
+                  }
+                </p>
+              )}
+
+              {/* Action Buttons */}
+              <div className="flex items-center justify-end space-x-2 rtl:space-x-reverse pt-4 border-t border-slate-100">
+                <button
+                  type="button"
+                  onClick={() => setCategoryToDelete(null)}
+                  disabled={catDeleting}
+                  className="px-4 py-2 border border-slate-300 rounded-lg font-bold text-slate-600 hover:bg-slate-50 cursor-pointer disabled:opacity-50"
+                >
+                  {language === 'ar' ? 'إلغاء' : 'Cancel'}
+                </button>
+                <button
+                  type="button"
+                  onClick={handleConfirmDeleteCategory}
+                  disabled={catDeleting || (((categoryToDelete.question_count || 0) > 0) && !deleteCascadeConfirm)}
+                  className="px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white font-bold rounded-lg shadow-sm flex items-center gap-1.5 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  {catDeleting ? (
+                    <>
+                      <div className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                      <span>{language === 'ar' ? 'جاري الحذف...' : 'Deleting...'}</span>
+                    </>
+                  ) : (
+                    <>
+                      <Trash2 className="w-3.5 h-3.5" />
+                      <span>{language === 'ar' ? 'تأكيد الحذف' : 'Confirm Delete'}</span>
+                    </>
+                  )}
+                </button>
+              </div>
+            </div>
           </div>
         </div>
       )}

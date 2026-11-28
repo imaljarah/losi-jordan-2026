@@ -1027,17 +1027,37 @@ app.delete('/api/categories/:id', requireAdmin, (req, res) => {
     }
 
     const qCount = db.prepare('SELECT COUNT(*) as c FROM questions WHERE category_id = ? AND active = 1').get(id)?.c || 0;
+    const cascade = req.query.cascade === 'true' || req.body?.cascade === true;
+
     if (qCount > 0) {
-      return res.status(400).json({ 
-        error: `Cannot delete category '${existing.name_en}': It has ${qCount} active indicator question(s). Reassign or delete these questions first.` 
-      });
+      if (!cascade) {
+        return res.status(400).json({ 
+          error: `Cannot delete category '${existing.name_en}': It has ${qCount} active indicator question(s).`,
+          question_count: qCount,
+          requires_cascade: true
+        });
+      }
+
+      // Cascade delete questions and related records for this category
+      const categoryQuestions = db.prepare('SELECT id FROM questions WHERE category_id = ?').all(id);
+      for (const q of categoryQuestions) {
+        db.prepare('DELETE FROM review_decisions WHERE question_id = ?').run(q.id);
+        db.prepare('DELETE FROM final_answers WHERE question_id = ?').run(q.id);
+        db.prepare('DELETE FROM assessment_answers WHERE question_id = ?').run(q.id);
+        db.prepare('DELETE FROM questionnaire_version_questions WHERE question_id = ?').run(q.id);
+      }
+      db.prepare('DELETE FROM questions WHERE category_id = ?').run(id);
     }
 
     db.prepare('DELETE FROM categories WHERE id = ?').run(id);
     syncCategoriesToDisk();
-    logAudit('categories', id, 'DELETE', req.authUser?.id, req.authUser?.full_name || 'Admin', existing, null, req);
+    logAudit('categories', id, 'DELETE', req.authUser?.id, req.authUser?.full_name || 'Admin', existing, { cascade, questions_removed: qCount }, req);
 
-    res.json({ success: true, message: 'Category deleted successfully' });
+    res.json({ 
+      success: true, 
+      message: `Category '${existing.name_en}' deleted successfully${cascade && qCount > 0 ? ` along with ${qCount} question(s)` : ''}.`,
+      deleted_questions: qCount
+    });
   } catch (err) {
     console.error('Error deleting category:', err);
     res.status(500).json({ error: err.message || 'Failed to delete category' });
