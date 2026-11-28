@@ -16,7 +16,10 @@ import {
   X,
   UserCheck,
   UserPlus,
-  Trash2
+  Trash2,
+  Copy,
+  Check,
+  ExternalLink
 } from 'lucide-react';
 
 interface EvaluatorsProps {
@@ -38,6 +41,9 @@ export const Evaluators: React.FC<EvaluatorsProps> = ({ onNavigate }) => {
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
+  const [invitedModalData, setInvitedModalData] = useState<any | null>(null);
+  const [invitingId, setInvitingId] = useState<string | null>(null);
+  const [copiedInvite, setCopiedInvite] = useState(false);
 
   // Form state
   const [formName, setFormName] = useState('');
@@ -141,22 +147,37 @@ export const Evaluators: React.FC<EvaluatorsProps> = ({ onNavigate }) => {
 
   const handleSendInvite = async (evaluator: Evaluator) => {
     if (!evaluator.email || evaluator.needs_review) {
-      alert('Cannot send invitation: Assessor requires a valid email address.');
+      alert('Cannot send invitation: Assessor requires a valid email address. Please click "Resolve Email" to update contact details first.');
       return;
     }
+    setInvitingId(evaluator.id);
     try {
       const res = await fetch(`/api/evaluators/${evaluator.id}/invite`, { method: 'POST' });
+      const data = await res.json();
       if (res.ok) {
-        showToast(`Invitation and credentials sent to ${evaluator.email}`);
-        fetchEvaluators();
+        showToast(`Invitation ready for ${evaluator.email}`);
+        setInvitedModalData(data.invitation || {
+          evaluatorId: evaluator.id,
+          fullName: evaluator.full_name,
+          email: evaluator.email,
+          phone: evaluator.phone,
+          portalUrl: window.location.origin,
+          defaultPassword: 'Evaluator@2026'
+        });
+        await fetchEvaluators();
+      } else {
+        alert(data.error || 'Failed to send invitation');
       }
-    } catch (err) {
+    } catch (err: any) {
       console.error(err);
+      alert(err.message || 'Network error while generating invitation');
+    } finally {
+      setInvitingId(null);
     }
   };
 
   const handleResetAccess = (evaluator: Evaluator) => {
-    showToast(`Password recovery link generated for ${evaluator.email || evaluator.full_name}`);
+    handleSendInvite(evaluator);
   };
 
   const handleDeleteConfirm = async () => {
@@ -504,16 +525,26 @@ export const Evaluators: React.FC<EvaluatorsProps> = ({ onNavigate }) => {
                     <>
                       <button
                         onClick={() => handleSendInvite(evaluator)}
-                        className="px-2.5 py-1 bg-blue-600 hover:bg-blue-700 text-white rounded font-bold text-[11px] inline-flex items-center space-x-1 rtl:space-x-reverse"
-                        title="Send Account Invite"
+                        disabled={invitingId === evaluator.id}
+                        className="px-2.5 py-1 bg-blue-600 hover:bg-blue-700 active:bg-blue-800 disabled:bg-blue-400 text-white rounded font-bold text-[11px] inline-flex items-center space-x-1 rtl:space-x-reverse cursor-pointer shadow-sm transition-all"
+                        title="Send Account Invite & Credentials"
                       >
-                        <Send className="w-3 h-3" />
-                        <span>Invite</span>
+                        {invitingId === evaluator.id ? (
+                          <>
+                            <div className="w-3 h-3 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+                            <span>Inviting...</span>
+                          </>
+                        ) : (
+                          <>
+                            <Send className="w-3 h-3" />
+                            <span>Invite</span>
+                          </>
+                        )}
                       </button>
                       <button
                         onClick={() => handleResetAccess(evaluator)}
-                        className="p-1 text-slate-500 hover:text-navy-900 rounded hover:bg-slate-100"
-                        title="Reset Access"
+                        className="p-1 text-slate-500 hover:text-navy-900 rounded hover:bg-slate-100 cursor-pointer"
+                        title="View Login Credentials"
                       >
                         <KeyRound className="w-3.5 h-3.5" />
                       </button>
@@ -681,6 +712,145 @@ export const Evaluators: React.FC<EvaluatorsProps> = ({ onNavigate }) => {
                 )}
               </button>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* Assessor Invitation & Credentials Modal */}
+      {invitedModalData && (
+        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl shadow-2xl max-w-lg w-full overflow-hidden border border-slate-200 animate-fadeIn">
+            
+            {/* Modal Header */}
+            <div className="bg-gradient-to-r from-navy-950 via-navy-900 to-navy-950 p-5 text-white flex items-center justify-between">
+              <div className="flex items-center space-x-3 rtl:space-x-reverse">
+                <div className="p-2.5 rounded-xl bg-blue-600/30 border border-blue-400/40 text-blue-300">
+                  <Send className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="text-base font-extrabold tracking-tight">
+                    Assessor Invitation & Credentials
+                  </h3>
+                  <p className="text-xs text-slate-300">
+                    دعوة وبيانات دخول المقيم المعتمد
+                  </p>
+                </div>
+              </div>
+
+              <button
+                onClick={() => setInvitedModalData(null)}
+                className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-white/10 transition-colors"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            {/* Modal Body */}
+            <div className="p-6 space-y-4 text-xs">
+
+              {/* Status Alert */}
+              <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-xl flex items-center space-x-2.5 rtl:space-x-reverse text-emerald-800">
+                <CheckCircle2 className="w-4 h-4 text-emerald-600 flex-shrink-0" />
+                <span className="font-semibold">
+                  Account is active and ready for login on the official LOSI portal.
+                </span>
+              </div>
+
+              {/* Key Credentials Table */}
+              <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-2.5 font-medium">
+                <div className="flex justify-between items-center py-1 border-b border-slate-200/60">
+                  <span className="text-slate-500 font-semibold">Assessor Name:</span>
+                  <span className="font-bold text-slate-900 text-sm font-arabic">{invitedModalData.fullName}</span>
+                </div>
+                <div className="flex justify-between items-center py-1 border-b border-slate-200/60">
+                  <span className="text-slate-500 font-semibold">Login Email:</span>
+                  <span className="font-mono font-bold text-blue-700">{invitedModalData.email}</span>
+                </div>
+                <div className="flex justify-between items-center py-1 border-b border-slate-200/60">
+                  <span className="text-slate-500 font-semibold">Assigned Municipality:</span>
+                  <span className="font-bold text-emerald-700">
+                    {invitedModalData.assignedMunicipalityAr || invitedModalData.assignedMunicipalityEn || 'Available for Assignment'}
+                  </span>
+                </div>
+                <div className="flex justify-between items-center py-1 border-b border-slate-200/60">
+                  <span className="text-slate-500 font-semibold">Initial Password:</span>
+                  <span className="font-mono font-bold text-slate-900 bg-white px-2 py-0.5 rounded border border-slate-300">
+                    {invitedModalData.defaultPassword || 'Evaluator@2026'}
+                  </span>
+                </div>
+                <div className="flex justify-between items-center py-1">
+                  <span className="text-slate-500 font-semibold">Portal URL:</span>
+                  <a
+                    href={invitedModalData.portalUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="font-mono font-bold text-blue-600 hover:underline flex items-center space-x-1"
+                  >
+                    <span>{invitedModalData.portalUrl}</span>
+                    <ExternalLink className="w-3 h-3" />
+                  </a>
+                </div>
+              </div>
+
+              {/* Formatted Message Preview */}
+              <div>
+                <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                  Invitation Text / نص الرسالة والدعوة:
+                </label>
+                <textarea
+                  readOnly
+                  rows={4}
+                  value={`السيد/ة ${invitedModalData.fullName} المحترم،\nيسرنا دعوتكم للبدء بتقييم مؤشر الخدمات الإلكترونية المحلية للأردن 2026 (LOSI Jordan 2026).\n\nرابط المنصة: ${invitedModalData.portalUrl}\nالبريد الإلكتروني: ${invitedModalData.email}\nكلمة المرور: ${invitedModalData.defaultPassword || 'Evaluator@2026'}\n${invitedModalData.assignedMunicipalityAr ? `البلدية المكلف بها: ${invitedModalData.assignedMunicipalityAr}` : ''}\n\nيرجى الدخول والبدء بتعبئة المؤشرات.`}
+                  className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-lg text-[11px] text-slate-700 font-arabic leading-relaxed resize-none focus:outline-none"
+                />
+              </div>
+
+              {/* Action Buttons */}
+              <div className="pt-2 flex flex-col sm:flex-row items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const text = `السيد/ة ${invitedModalData.fullName} المحترم،\nيسرنا دعوتكم للبدء بتقييم مؤشر الخدمات الإلكترونية المحلية للأردن 2026 (LOSI Jordan 2026).\n\nرابط المنصة: ${invitedModalData.portalUrl}\nالبريد الإلكتروني: ${invitedModalData.email}\nكلمة المرور: ${invitedModalData.defaultPassword || 'Evaluator@2026'}\n${invitedModalData.assignedMunicipalityAr ? `البلدية المكلف بها: ${invitedModalData.assignedMunicipalityAr}` : ''}\n\nيرجى الدخول والبدء بتعبئة المؤشرات.`;
+                    navigator.clipboard.writeText(text);
+                    setCopiedInvite(true);
+                    setTimeout(() => setCopiedInvite(false), 2500);
+                  }}
+                  className="w-full sm:flex-1 py-2.5 px-3 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-xl font-bold flex items-center justify-center space-x-1.5 rtl:space-x-reverse transition-colors cursor-pointer"
+                >
+                  {copiedInvite ? (
+                    <>
+                      <Check className="w-4 h-4 text-emerald-600" />
+                      <span className="text-emerald-700 font-bold">Copied! تم النسخ</span>
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="w-4 h-4 text-slate-600" />
+                      <span>Copy Details (نسخ الدعوة)</span>
+                    </>
+                  )}
+                </button>
+
+                <a
+                  href={`mailto:${invitedModalData.email}?subject=${encodeURIComponent('[LOSI Jordan 2026] Assessor Portal Invitation & Credentials')}&body=${encodeURIComponent(`Dear ${invitedModalData.fullName},\n\nYou have been registered as an accredited assessor on the LOSI Jordan 2026 Platform.\n\nPortal URL: ${invitedModalData.portalUrl}\nLogin Email: ${invitedModalData.email}\nPassword: ${invitedModalData.defaultPassword || 'Evaluator@2026'}\n${invitedModalData.assignedMunicipalityEn ? `Assigned Municipality: ${invitedModalData.assignedMunicipalityEn}\n` : ''}\nBest regards,\nLOSI Jordan 2026 National Steering Committee`)}`}
+                  className="w-full sm:flex-1 py-2.5 px-3 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-bold flex items-center justify-center space-x-1.5 rtl:space-x-reverse transition-colors shadow-sm cursor-pointer"
+                >
+                  <Mail className="w-4 h-4" />
+                  <span>Send via Email App</span>
+                </a>
+              </div>
+
+            </div>
+
+            <div className="bg-slate-50 px-6 py-3 border-t border-slate-100 flex justify-end">
+              <button
+                type="button"
+                onClick={() => setInvitedModalData(null)}
+                className="px-4 py-1.5 rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-100 font-bold text-xs"
+              >
+                Close
+              </button>
+            </div>
+
           </div>
         </div>
       )}

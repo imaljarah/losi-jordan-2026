@@ -720,6 +720,8 @@ app.post('/api/evaluators/:id/invite', (req, res) => {
       INSERT INTO users (id, email, password_hash, full_name, role, phone, active)
       VALUES (?, ?, ?, ?, 'evaluator', ?, 1)
     `).run(uId, evaluator.email.toLowerCase().trim(), hashPassword('Evaluator@2026'), evaluator.full_name, evaluator.phone);
+  } else {
+    db.prepare('UPDATE users SET active = 1 WHERE id = ?').run(uId);
   }
 
   db.prepare(`
@@ -728,8 +730,32 @@ app.post('/api/evaluators/:id/invite', (req, res) => {
     WHERE id = ?
   `).run(uId, req.params.id);
 
+  // Fetch assigned municipality if any
+  const assignment = db.prepare(`
+    SELECT m.name_en, m.name_ar 
+    FROM assignments a 
+    JOIN municipalities m ON a.municipality_id = m.id 
+    WHERE a.evaluator_id = ?
+  `).get(req.params.id);
+
   logAudit('evaluators', req.params.id, 'INVITE', null, 'Administrator', null, { status: 'Active' }, req);
-  res.json({ success: true, message: `Account invitation sent successfully to ${evaluator.email}` });
+
+  const portalUrl = 'https://losi-jordan-2026.onrender.com';
+
+  res.json({
+    success: true,
+    message: `Account invitation generated and activated for ${evaluator.email}`,
+    invitation: {
+      evaluatorId: evaluator.id,
+      fullName: evaluator.full_name,
+      email: evaluator.email,
+      phone: evaluator.phone,
+      portalUrl,
+      assignedMunicipalityEn: assignment ? assignment.name_en : null,
+      assignedMunicipalityAr: assignment ? assignment.name_ar : null,
+      defaultPassword: 'Evaluator@2026'
+    }
+  });
 });
 
 app.delete('/api/evaluators/:id', (req, res) => {
