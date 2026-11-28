@@ -118,7 +118,7 @@ export const Profile: React.FC<ProfileProps> = ({ onNavigate }) => {
     }
   }, [role]);
 
-  // Handle Photo Upload via File input
+  // Handle Photo Upload via File input with automatic Canvas Downsampling
   const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -128,16 +128,45 @@ export const Profile: React.FC<ProfileProps> = ({ onNavigate }) => {
       return;
     }
 
-    if (file.size > 5 * 1024 * 1024) {
-      setErrorMessage(language === 'ar' ? 'حجم الصورة كبير جداً (الحد الأقصى 5 ميجابايت)' : 'Image size too large (max 5MB)');
+    if (file.size > 15 * 1024 * 1024) {
+      setErrorMessage(language === 'ar' ? 'حجم الصورة كبير جداً (الحد الأقصى 15 ميجابايت)' : 'Image size too large (max 15MB)');
       return;
     }
 
     const reader = new FileReader();
     reader.onload = (event) => {
-      const result = event.target?.result as string;
-      setAvatar(result);
-      setSuccessMessage(language === 'ar' ? 'تم اختيار الصورة! اضغط على حفظ التعديلات لتأكيد التغيير.' : 'Image selected! Click Save Profile Changes to apply.');
+      const img = new Image();
+      img.src = event.target?.result as string;
+      img.onload = () => {
+        const canvas = document.createElement('canvas');
+        const MAX_WIDTH = 400;
+        const MAX_HEIGHT = 400;
+        let width = img.width;
+        let height = img.height;
+
+        if (width > height) {
+          if (width > MAX_WIDTH) {
+            height = Math.round((height * MAX_WIDTH) / width);
+            width = MAX_WIDTH;
+          }
+        } else {
+          if (height > MAX_HEIGHT) {
+            width = Math.round((width * MAX_HEIGHT) / height);
+            height = MAX_HEIGHT;
+          }
+        }
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext('2d');
+        ctx?.drawImage(img, 0, 0, width, height);
+        const compressed = canvas.toDataURL('image/jpeg', 0.88);
+        setAvatar(compressed);
+        setSuccessMessage(language === 'ar' ? 'تم اختيار وتجهيز الصورة بنجاح! اضغط على "حفظ التعديلات" لتثبيت التغيير.' : 'Photo selected & optimized! Click "Save Changes" to apply.');
+      };
+      img.onerror = () => {
+        setAvatar(event.target?.result as string);
+        setSuccessMessage(language === 'ar' ? 'تم اختيار الصورة! اضغط على "حفظ التعديلات" لتثبيت التغيير.' : 'Image selected! Click "Save Changes" to apply.');
+      };
     };
     reader.readAsDataURL(file);
   };
@@ -264,6 +293,7 @@ export const Profile: React.FC<ProfileProps> = ({ onNavigate }) => {
 
   return (
     <div className="space-y-6 pb-16" dir={dir}>
+      <form onSubmit={handleSubmit} className="space-y-6">
       
       {/* Hidden File Input */}
       <input
@@ -313,7 +343,7 @@ export const Profile: React.FC<ProfileProps> = ({ onNavigate }) => {
               </div>
 
               {/* Quick action buttons below photo */}
-              <div className="flex items-center justify-center gap-1.5 mt-2">
+              <div className="flex flex-wrap items-center justify-center gap-1.5 mt-2">
                 <button
                   type="button"
                   onClick={() => fileInputRef.current?.click()}
@@ -323,14 +353,25 @@ export const Profile: React.FC<ProfileProps> = ({ onNavigate }) => {
                   <span>{t('profile.upload_photo')}</span>
                 </button>
                 {avatar && (
-                  <button
-                    type="button"
-                    onClick={handleRemovePhoto}
-                    className="p-1 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 hover:text-rose-200 transition-colors cursor-pointer"
-                    title={t('profile.remove_photo')}
-                  >
-                    <Trash2 className="w-3.5 h-3.5" />
-                  </button>
+                  <>
+                    <button
+                      type="submit"
+                      disabled={isSaving}
+                      className="px-2.5 py-1 text-[11px] font-bold rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white shadow-xs transition-colors flex items-center gap-1 cursor-pointer disabled:opacity-50"
+                      title={t('profile.save_changes')}
+                    >
+                      <Save className="w-3 h-3" />
+                      <span>{language === 'ar' ? 'حفظ الصورة' : 'Save Photo'}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleRemovePhoto}
+                      className="p-1 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 hover:text-rose-200 transition-colors cursor-pointer"
+                      title={t('profile.remove_photo')}
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </>
                 )}
               </div>
             </div>
@@ -401,6 +442,27 @@ export const Profile: React.FC<ProfileProps> = ({ onNavigate }) => {
                   </span>
                 )}
               </div>
+            </div>
+
+            {/* Top Header Save Button */}
+            <div className="sm:self-center shrink-0">
+              <button
+                type="submit"
+                disabled={isSaving}
+                className="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs shadow-lg hover:shadow-xl transition-all flex items-center gap-2 cursor-pointer disabled:opacity-50"
+              >
+                {isSaving ? (
+                  <>
+                    <div className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                    <span>{t('profile.saving')}</span>
+                  </>
+                ) : (
+                  <>
+                    <Save className="w-4 h-4" />
+                    <span>{t('profile.save_changes')}</span>
+                  </>
+                )}
+              </button>
             </div>
 
           </div>
@@ -477,8 +539,8 @@ export const Profile: React.FC<ProfileProps> = ({ onNavigate }) => {
         </div>
       )}
 
-      {/* Profile Form */}
-      <form onSubmit={handleSubmit} className="space-y-6">
+      {/* Profile Form Details */}
+      <div className="space-y-6">
 
         {/* Section 1: Personal & Contact Details */}
         <div className="bg-white rounded-2xl border border-slate-200 shadow-xs p-6 space-y-5">
@@ -736,6 +798,7 @@ export const Profile: React.FC<ProfileProps> = ({ onNavigate }) => {
                 <Lock className="w-4 h-4 absolute left-3 rtl:right-3 rtl:left-auto top-3 text-slate-400" />
                 <input
                   type={showCurrentPassword ? 'text' : 'password'}
+                  autoComplete="current-password"
                   value={currentPassword}
                   onChange={(e) => setCurrentPassword(e.target.value)}
                   placeholder="••••••••"
@@ -760,6 +823,7 @@ export const Profile: React.FC<ProfileProps> = ({ onNavigate }) => {
                 <Lock className="w-4 h-4 absolute left-3 rtl:right-3 rtl:left-auto top-3 text-slate-400" />
                 <input
                   type={showNewPassword ? 'text' : 'password'}
+                  autoComplete="new-password"
                   value={newPassword}
                   onChange={(e) => setNewPassword(e.target.value)}
                   placeholder="••••••••"
@@ -784,6 +848,7 @@ export const Profile: React.FC<ProfileProps> = ({ onNavigate }) => {
                 <Lock className="w-4 h-4 absolute left-3 rtl:right-3 rtl:left-auto top-3 text-slate-400" />
                 <input
                   type={showConfirmPassword ? 'text' : 'password'}
+                  autoComplete="new-password"
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
                   placeholder="••••••••"
@@ -909,6 +974,7 @@ export const Profile: React.FC<ProfileProps> = ({ onNavigate }) => {
             </button>
           </div>
         </div>
+      </div>
 
       </form>
 

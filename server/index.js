@@ -158,6 +158,80 @@ function ensureAdminAccounts() {
 }
 ensureAdminAccounts();
 
+// Synchronize all user profile information from data/users.json
+function syncUsersFromDisk() {
+  try {
+    const usersPath = path.join(ROOT_DIR, 'data', 'users.json');
+    if (fs.existsSync(usersPath)) {
+      const usersList = JSON.parse(fs.readFileSync(usersPath, 'utf8'));
+      if (Array.isArray(usersList)) {
+        for (const u of usersList) {
+          if (!u.email) continue;
+          const existing = db.prepare('SELECT id FROM users WHERE LOWER(email) = ? OR id = ?').get(u.email.toLowerCase(), u.id);
+          if (existing) {
+            db.prepare(`
+              UPDATE users SET
+                full_name = COALESCE(?, full_name),
+                full_name_ar = COALESCE(?, full_name_ar),
+                avatar = COALESCE(?, avatar),
+                phone = COALESCE(?, phone),
+                bio = COALESCE(?, bio),
+                job_title = COALESCE(?, job_title),
+                organization = COALESCE(?, organization),
+                department = COALESCE(?, department),
+                governorate = COALESCE(?, governorate),
+                website = COALESCE(?, website),
+                linkedin_url = COALESCE(?, linkedin_url),
+                active = COALESCE(?, active)
+              WHERE id = ?
+            `).run(
+              u.full_name || null,
+              u.full_name_ar || null,
+              u.avatar || null,
+              u.phone || null,
+              u.bio || null,
+              u.job_title || null,
+              u.organization || null,
+              u.department || null,
+              u.governorate || null,
+              u.website || null,
+              u.linkedin_url || null,
+              u.active !== undefined ? u.active : 1,
+              existing.id
+            );
+          } else {
+            db.prepare(`
+              INSERT INTO users (id, email, password_hash, full_name, full_name_ar, role, phone, avatar, bio, job_title, organization, department, governorate, website, linkedin_url, active)
+              VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            `).run(
+              u.id || generateUUID(),
+              u.email.toLowerCase(),
+              u.password_hash || hashPassword(u.role === 'admin' ? 'Admin@2026' : 'Evaluator@2026'),
+              u.full_name || '',
+              u.full_name_ar || '',
+              u.role || 'evaluator',
+              u.phone || '',
+              u.avatar || '',
+              u.bio || '',
+              u.job_title || '',
+              u.organization || '',
+              u.department || '',
+              u.governorate || '',
+              u.website || '',
+              u.linkedin_url || '',
+              u.active !== undefined ? u.active : 1
+            );
+          }
+        }
+        console.log(`Synchronized ${usersList.length} users from data/users.json`);
+      }
+    }
+  } catch (err) {
+    console.error('Error syncing users from data/users.json:', err.message);
+  }
+}
+syncUsersFromDisk();
+
 // Strict Admin-only middleware: Blocks evaluators from modifying questions, municipalities, or system configuration
 function requireAdmin(req, res, next) {
   const user = getAuthUser(req);
@@ -415,6 +489,51 @@ const handleProfileUpdate = (req, res) => {
   // Fetch updated record
   const updatedUser = db.prepare('SELECT * FROM users WHERE id = ?').get(user.id);
   const updatedEval = evaluator ? db.prepare('SELECT * FROM evaluators WHERE id = ?').get(evaluator.id) : null;
+
+  // Persist updated user to data/users.json
+  try {
+    const usersPath = path.join(ROOT_DIR, 'data', 'users.json');
+    let usersList = [];
+    if (fs.existsSync(usersPath)) {
+      try {
+        usersList = JSON.parse(fs.readFileSync(usersPath, 'utf8'));
+      } catch (e) {
+        usersList = [];
+      }
+    }
+    const idx = usersList.findIndex(u => u.id === user.id || u.email.toLowerCase() === user.email.toLowerCase());
+    if (idx !== -1) {
+      usersList[idx] = {
+        ...usersList[idx],
+        ...updatedUser
+      };
+    } else {
+      usersList.push(updatedUser);
+    }
+    fs.writeFileSync(usersPath, JSON.stringify(usersList, null, 2), 'utf8');
+  } catch (fsErr) {
+    console.error('Error saving to data/users.json:', fsErr.message);
+  }
+
+  // If evaluator, also persist updated name and contact to data/assessors.json
+  if (evaluator) {
+    try {
+      const accPath = path.join(ROOT_DIR, 'data', 'assessors.json');
+      if (fs.existsSync(accPath)) {
+        const accList = JSON.parse(fs.readFileSync(accPath, 'utf8'));
+        const aIdx = accList.findIndex(a => a.id === evaluator.id || (a.email && a.email.toLowerCase() === evaluator.email?.toLowerCase()));
+        if (aIdx !== -1) {
+          accList[aIdx].name = finalFullName;
+          accList[aIdx].email = finalEmail;
+          accList[aIdx].phone = finalPhone;
+          accList[aIdx].avatar = finalAvatar;
+          fs.writeFileSync(accPath, JSON.stringify(accList, null, 2), 'utf8');
+        }
+      }
+    } catch (aErr) {
+      console.error('Error saving to data/assessors.json:', aErr.message);
+    }
+  }
 
   res.json({
     success: true,

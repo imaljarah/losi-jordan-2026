@@ -26,7 +26,14 @@ const AuthContext = createContext<AuthContextType>({
 });
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [user, setUser] = useState<User | null>(null);
+  const [user, setUser] = useState<User | null>(() => {
+    try {
+      const cached = localStorage.getItem('losi_user_cache');
+      return cached ? JSON.parse(cached) : null;
+    } catch {
+      return null;
+    }
+  });
   const [evaluator, setEvaluator] = useState<Evaluator | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
 
@@ -45,9 +52,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       if (res.ok) {
         const data = await res.json();
         setUser(data.user);
+        if (data.user) {
+          localStorage.setItem('losi_user_cache', JSON.stringify(data.user));
+        }
         setEvaluator(data.evaluator || null);
       } else {
         localStorage.removeItem('losi_auth_token');
+        localStorage.removeItem('losi_user_cache');
         setUser(null);
         setEvaluator(null);
       }
@@ -74,6 +85,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       if (res.ok) {
         const data = await res.json();
         localStorage.setItem('losi_auth_token', data.token);
+        if (data.user) {
+          localStorage.setItem('losi_user_cache', JSON.stringify(data.user));
+        }
         setUser(data.user);
         setEvaluator(data.evaluator || null);
         return true;
@@ -87,6 +101,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const logout = () => {
     localStorage.removeItem('losi_auth_token');
+    localStorage.removeItem('losi_user_cache');
     setUser(null);
     setEvaluator(null);
   };
@@ -136,6 +151,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         return { success: false, error: data.error || 'Failed to update profile' };
       }
       if (data.user) {
+        localStorage.setItem('losi_user_cache', JSON.stringify(data.user));
         setUser(data.user);
       }
       if (data.evaluator) {
