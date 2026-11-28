@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../context/LanguageContext';
-import { Globe, Shield, UserCheck, ChevronDown, Award, LogOut, KeyRound, User as UserIcon } from 'lucide-react';
+import { Globe, Shield, UserCheck, ChevronDown, LogOut, KeyRound, User as UserIcon } from 'lucide-react';
 import { ChangePasswordModal } from '../ChangePasswordModal';
 import { JordanFlag } from '../JordanFlag';
 
@@ -20,7 +20,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onToggleSidebar, onNavigate }) =
   };
 
   return (
-    <header className="sticky top-0 z-30 bg-white border-b border-slate-200 shadow-sm no-print">
+    <header className="sticky top-0 z-30 bg-white border-b border-slate-200 shadow-sm no-print lg:pl-64 rtl:lg:pl-0 rtl:lg:pr-64 transition-all duration-200">
       <div className="px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
         
         {/* Left Section: Branding & Sidebar Toggle */}
@@ -40,18 +40,9 @@ export const Navbar: React.FC<NavbarProps> = ({ onToggleSidebar, onNavigate }) =
             <JordanFlag className="w-10 h-5.5 rounded shadow-sm border border-slate-300/80" />
 
             <div>
-              <div className="flex items-center space-x-2 rtl:space-x-reverse">
-                <span className="font-extrabold text-navy-900 tracking-tight text-base sm:text-lg">
-                  LOSI Jordan 2026
-                </span>
-                <span className="hidden sm:inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-emerald-100 text-emerald-800 border border-emerald-200">
-                  <Award className="w-3 h-3 mr-1 rtl:ml-1 rtl:mr-0 text-emerald-600" />
-                  Cycle 2026 Active
-                </span>
-              </div>
-              <p className="text-xs text-slate-500 hidden md:block">
-                {t('app.subtitle')}
-              </p>
+              <span className="font-extrabold text-navy-900 tracking-tight text-base sm:text-lg">
+                LOSI Jordan 2026
+              </span>
             </div>
           </div>
         </div>
