@@ -171,6 +171,95 @@ export function generateIndicatorAnalysisExcel() {
   return XLSX.write(wb, { type: 'buffer', bookType: 'xlsx' });
 }
 
+export function generateQuestionsRegistryExcel() {
+  const query = `
+    SELECT 
+      q.indicator_code,
+      cat.code as category_code,
+      cat.name_en as category_name_en,
+      cat.name_ar as category_name_ar,
+      q.question_text,
+      q.scoring_guide,
+      q.binary_scoring,
+      q.max_score,
+      q.active,
+      cat.display_order
+    FROM questions q
+    JOIN categories cat ON q.category_id = cat.id
+    WHERE q.active = 1
+    ORDER BY cat.display_order ASC, q.indicator_code ASC
+  `;
+
+  const rows = db.prepare(query).all();
+
+  const data = rows.map((r, idx) => ({
+    '#': idx + 1,
+    'Indicator Code': r.indicator_code,
+    'Domain / Category (EN)': r.category_name_en,
+    'Domain / Category (AR)': r.category_name_ar,
+    'Assessment Question': r.question_text,
+    'Scoring Guide & Instructions': r.scoring_guide,
+    'Scoring Model': r.binary_scoring === 1 ? 'Binary (Yes = 1, No = 0)' : 'Standard',
+    'Max Score': r.max_score || 1,
+    '2026 Evidence URL': 'Mandatory (Required)',
+    'Status': r.active === 1 ? 'Active' : 'Inactive'
+  }));
+
+  // Categories Summary Sheet
+  const catSummary = db.prepare(`
+    SELECT 
+      c.display_order,
+      c.code,
+      c.name_en,
+      c.name_ar,
+      COUNT(q.id) as indicator_count,
+      c.description
+    FROM categories c
+    LEFT JOIN questions q ON q.category_id = c.id AND q.active = 1
+    GROUP BY c.id
+    ORDER BY c.display_order ASC
+  `).all().map(c => ({
+    'Order': c.display_order,
+    'Domain Code': c.code,
+    'Domain Name (English)': c.name_en,
+    'Domain Name (Arabic)': c.name_ar,
+    'Total Indicators': c.indicator_count,
+    'Scope & Description': c.description
+  }));
+
+  const wb = XLSX.utils.book_new();
+
+  // Sheet 1: Questions Registry
+  const wsQuestions = XLSX.utils.json_to_sheet(data);
+  wsQuestions['!cols'] = [
+    { wch: 6 },   // #
+    { wch: 16 },  // Indicator Code
+    { wch: 24 },  // Category EN
+    { wch: 24 },  // Category AR
+    { wch: 60 },  // Question
+    { wch: 80 },  // Scoring Guide
+    { wch: 26 },  // Scoring Model
+    { wch: 12 },  // Max Score
+    { wch: 22 },  // Evidence URL
+    { wch: 12 }   // Status
+  ];
+  XLSX.utils.book_append_sheet(wb, wsQuestions, 'LOSI Questions Registry');
+
+  // Sheet 2: Category Summary
+  const wsSummary = XLSX.utils.json_to_sheet(catSummary);
+  wsSummary['!cols'] = [
+    { wch: 8 },
+    { wch: 20 },
+    { wch: 28 },
+    { wch: 28 },
+    { wch: 16 },
+    { wch: 65 }
+  ];
+  XLSX.utils.book_append_sheet(wb, wsSummary, 'Categories Summary');
+
+  return XLSX.write(wb, { type: 'buffer', bookType: 'xlsx' });
+}
+
 export function generateFullBackup() {
   return {
     exported_at: new Date().toISOString(),

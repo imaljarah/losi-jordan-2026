@@ -49,7 +49,15 @@ export const ReportsExport: React.FC = () => {
       color: 'bg-amber-50 border-amber-200 text-amber-700'
     },
     {
-      title: 'E. Full Database Backup (.json)',
+      title: 'E. Questions & Indicators Registry (.xlsx)',
+      description: 'Official UN LOSI questionnaire registry containing all 100 indicators across 6 domains with detailed scoring guides, binary weights, and category distribution summaries.',
+      endpoint: '/api/export/excel/questions',
+      filename: 'LOSI_Jordan_2026_Questions_Indicators.xlsx',
+      badge: '100 Questions & Domains',
+      color: 'bg-teal-50 border-teal-200 text-teal-700'
+    },
+    {
+      title: 'F. Full Database Backup (.json)',
       description: 'Complete portable snapshot containing all database tables: categories, questionnaire versions, master questions, municipalities, evaluators, assignments, answers, audit logs, and settings.',
       endpoint: '/api/export/backup',
       filename: `LOSI_Jordan_2026_Full_Backup.json`,

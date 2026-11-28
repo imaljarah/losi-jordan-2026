@@ -6,6 +6,7 @@ import {
   generateMunicipalitySummaryExcel,
   generateEvaluatorProgressExcel,
   generateIndicatorAnalysisExcel,
+  generateQuestionsRegistryExcel,
   generateFullBackup
 } from '../server/export.js';
 
@@ -91,8 +92,8 @@ const assignments = db.prepare("SELECT * FROM assignments").all();
 assert.ok(assignments.length >= 1, 'Assignments table must contain evaluation assignments');
 console.log(`✓ Multi-evaluator workflow verified with ${assignments.length} assignments active`);
 
-// Test 8: Excel Export Generation (All 5 Formats)
-console.log('\n[Test 8] Verifying All 5 Excel Export Formats...');
+// Test 8: Excel Export Generation (All 6 Formats)
+console.log('\n[Test 8] Verifying All Excel & Backup Export Formats...');
 const bufA = generateCompleteDatasetExcel();
 assert.ok(bufA.length > 1000, 'Complete dataset excel must be generated');
 const bufB = generateMunicipalitySummaryExcel();
@@ -101,10 +102,12 @@ const bufC = generateEvaluatorProgressExcel();
 assert.ok(bufC.length > 1000, 'Evaluator progress excel must be generated');
 const bufD = generateIndicatorAnalysisExcel();
 assert.ok(bufD.length > 1000, 'Indicator analysis excel must be generated');
+const bufQ = generateQuestionsRegistryExcel();
+assert.ok(bufQ.length > 1000, 'Questions registry excel must be generated');
 const backup = generateFullBackup();
 assert.strictEqual(backup.tables.questions.length, 100, 'Backup must contain all 100 questions');
 assert.strictEqual(backup.tables.municipalities.length, 15, 'Backup must contain all 15 municipalities');
-console.log('✓ All 5 export formats (A, B, C, D, E) generate valid, portable data!');
+console.log('✓ All export formats (Complete Dataset, Muni Summary, Evaluator Progress, Indicator Analysis, Questions Registry, Full Backup) generate valid data!');
 
 console.log('\n====================================================');
 console.log('ALL VERIFICATION TESTS PASSED SUCCESSFULLY! (100%)');

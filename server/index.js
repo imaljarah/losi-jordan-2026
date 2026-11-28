@@ -10,6 +10,7 @@ import {
   generateMunicipalitySummaryExcel,
   generateEvaluatorProgressExcel,
   generateIndicatorAnalysisExcel,
+  generateQuestionsRegistryExcel,
   generateFullBackup
 } from './export.js';
 import { runSeed } from './seed.js';
@@ -1523,6 +1524,17 @@ app.get('/api/export/excel/indicator-analysis', (req, res) => {
     const buffer = generateIndicatorAnalysisExcel();
     res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
     res.setHeader('Content-Disposition', 'attachment; filename="LOSI_Jordan_2026_Indicator_Analysis.xlsx"');
+    res.send(buffer);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.get('/api/export/excel/questions', (req, res) => {
+  try {
+    const buffer = generateQuestionsRegistryExcel();
+    res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    res.setHeader('Content-Disposition', 'attachment; filename="LOSI_Jordan_2026_Questions_Indicators.xlsx"');
     res.send(buffer);
   } catch (err) {
     res.status(500).json({ error: err.message });

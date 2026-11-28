@@ -177,7 +177,7 @@ export const Questions: React.FC = () => {
   };
 
   const handleExportQuestionsExcel = () => {
-    window.location.href = '/api/export/excel/complete-dataset';
+    window.location.href = '/api/export/excel/questions';
   };
 
   return (
