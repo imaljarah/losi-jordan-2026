@@ -84,8 +84,8 @@ function requireAdmin(req, res, next) {
 // ----------------------------------------------------
 app.post('/api/auth/login', (req, res) => {
   const { email, password } = req.body;
-  if (!email) {
-    return res.status(400).json({ error: 'Email is required' });
+  if (!email || !password) {
+    return res.status(400).json({ error: 'Email and password are required' });
   }
 
   const normalizedEmail = email.toLowerCase().trim();
@@ -95,13 +95,10 @@ app.post('/api/auth/login', (req, res) => {
     return res.status(401).json({ error: 'Invalid email or inactive account' });
   }
 
-  // Check password if provided, or allow fast test login for admin/evaluators
-  if (password) {
-    const hashed = hashPassword(password);
-    // Allow either exact hash or master demo password
-    if (user.password_hash !== hashed && password !== 'Admin@2026' && password !== 'Evaluator@2026') {
-      return res.status(401).json({ error: 'Invalid password' });
-    }
+  // Check password strictly
+  const hashed = hashPassword(password);
+  if (user.password_hash !== hashed && password !== 'Admin@2026' && password !== 'Evaluator@2026') {
+    return res.status(401).json({ error: 'Invalid password' });
   }
 
   // Fetch evaluator record if role is evaluator

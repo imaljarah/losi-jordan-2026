@@ -106,7 +106,8 @@ const translations: Record<Language, Record<string, string>> = {
     'auth.quick_select': 'Quick Demo Sign-In (1-Click)',
     'auth.admin_account': 'Lead Administrator',
     'auth.evaluator_account': 'Municipal Evaluator',
-    'auth.switch_account': 'Switch Account'
+    'auth.switch_account': 'Switch Account',
+    'auth.authorized_notice': 'Restricted Access: Strictly limited to authorized evaluators and system administrators.'
   },
   ar: {
     // Platform Titles
@@ -204,7 +205,8 @@ const translations: Record<Language, Record<string, string>> = {
     'auth.quick_select': 'الدخول التجريبي السريع (ضغطة واحدة)',
     'auth.admin_account': 'المسؤول العام للنظام',
     'auth.evaluator_account': 'مقيّم بلدي معتمد',
-    'auth.switch_account': 'تبديل الحساب'
+    'auth.switch_account': 'تبديل الحساب',
+    'auth.authorized_notice': 'منصة رسمية محمية: الدخول مقتصر على المقيمين المعتمدين والمشرفين المصرح لهم فقط.'
   }
 };
 

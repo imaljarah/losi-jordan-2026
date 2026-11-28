@@ -3,7 +3,6 @@ import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
 import {
   Shield,
-  UserCheck,
   Lock,
   Mail,
   Eye,
@@ -13,8 +12,7 @@ import {
   AlertCircle,
   Building2,
   CheckCircle2,
-  ArrowRight,
-  Sparkles
+  ArrowRight
 } from 'lucide-react';
 
 export const Login: React.FC = () => {
@@ -39,23 +37,6 @@ export const Login: React.FC = () => {
 
     try {
       const success = await login(email, password);
-      if (!success) {
-        setErrorMessage(t('auth.error_invalid'));
-      }
-    } catch (err) {
-      setErrorMessage(t('auth.error_invalid'));
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleQuickLogin = async (quickEmail: string, quickPass: string) => {
-    setEmail(quickEmail);
-    setPassword(quickPass);
-    setErrorMessage('');
-    setLoading(true);
-    try {
-      const success = await login(quickEmail, quickPass);
       if (!success) {
         setErrorMessage(t('auth.error_invalid'));
       }
@@ -215,95 +196,13 @@ export const Login: React.FC = () => {
               </button>
             </form>
 
-            {/* Quick Demo Logins Section */}
+            {/* Authorized Personnel Notice */}
             <div className="pt-4 border-t border-slate-100">
-              <div className="flex items-center space-x-1.5 rtl:space-x-reverse text-slate-500 mb-3">
-                <Sparkles className="w-3.5 h-3.5 text-amber-500" />
-                <span className="text-[11px] font-bold uppercase tracking-wider">
-                  {t('auth.quick_select')}
-                </span>
-              </div>
-
-              <div className="space-y-2">
-                {/* Admin Quick Login */}
-                <button
-                  type="button"
-                  onClick={() => handleQuickLogin('admin@losijordan.gov.jo', 'Admin@2026')}
-                  className="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-800 text-xs font-semibold transition-colors text-left rtl:text-right group"
-                >
-                  <div className="flex items-center space-x-2.5 rtl:space-x-reverse">
-                    <div className="p-1 rounded-lg bg-navy-900 text-white">
-                      <Shield className="w-3.5 h-3.5" />
-                    </div>
-                    <div>
-                      <div className="font-bold text-navy-950">Prof. Ibrahim Al-Jarrah</div>
-                      <div className="text-[10px] text-slate-500">Lead Administrator (Full Authority)</div>
-                    </div>
-                  </div>
-                  <span className="text-[10px] font-bold text-blue-600 group-hover:underline">
-                    Sign In →
-                  </span>
-                </button>
-
-                {/* Evaluator Quick 1: Mohammad Al-Hadidi */}
-                <button
-                  type="button"
-                  onClick={() => handleQuickLogin('m_hadidi99@yahoo.com', 'Evaluator@2026')}
-                  className="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-800 text-xs font-semibold transition-colors text-left rtl:text-right group"
-                >
-                  <div className="flex items-center space-x-2.5 rtl:space-x-reverse">
-                    <div className="p-1 rounded-lg bg-emerald-600 text-white">
-                      <UserCheck className="w-3.5 h-3.5" />
-                    </div>
-                    <div>
-                      <div className="font-bold text-slate-900">Mohammad Al-Hadidi</div>
-                      <div className="text-[10px] text-slate-500">Assigned Evaluator (Greater Salt)</div>
-                    </div>
-                  </div>
-                  <span className="text-[10px] font-bold text-emerald-600 group-hover:underline">
-                    Sign In →
-                  </span>
-                </button>
-
-                {/* Evaluator Quick 2: Dr. Fawwaz Al-Hammad */}
-                <button
-                  type="button"
-                  onClick={() => handleQuickLogin('dr.falhammad@bau.edu.jo', 'Evaluator@2026')}
-                  className="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-800 text-xs font-semibold transition-colors text-left rtl:text-right group"
-                >
-                  <div className="flex items-center space-x-2.5 rtl:space-x-reverse">
-                    <div className="p-1 rounded-lg bg-emerald-600 text-white">
-                      <UserCheck className="w-3.5 h-3.5" />
-                    </div>
-                    <div>
-                      <div className="font-bold text-slate-900">Dr. Fawwaz Al-Hammad</div>
-                      <div className="text-[10px] text-slate-500">Assigned Evaluator (Greater Salt)</div>
-                    </div>
-                  </div>
-                  <span className="text-[10px] font-bold text-emerald-600 group-hover:underline">
-                    Sign In →
-                  </span>
-                </button>
-
-                {/* Evaluator Quick 3: Shrouq Al-Farajat */}
-                <button
-                  type="button"
-                  onClick={() => handleQuickLogin('shrouq.farajat@gmail.com', 'Evaluator@2026')}
-                  className="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-800 text-xs font-semibold transition-colors text-left rtl:text-right group"
-                >
-                  <div className="flex items-center space-x-2.5 rtl:space-x-reverse">
-                    <div className="p-1 rounded-lg bg-emerald-600 text-white">
-                      <UserCheck className="w-3.5 h-3.5" />
-                    </div>
-                    <div>
-                      <div className="font-bold text-slate-900">Shrouq Al-Farajat</div>
-                      <div className="text-[10px] text-slate-500">Assigned Evaluator (Petra Authority)</div>
-                    </div>
-                  </div>
-                  <span className="text-[10px] font-bold text-emerald-600 group-hover:underline">
-                    Sign In →
-                  </span>
-                </button>
+              <div className="flex items-center space-x-2.5 rtl:space-x-reverse text-slate-600 bg-slate-50 py-3 px-4 rounded-xl border border-slate-200">
+                <Shield className="w-5 h-5 text-blue-600 flex-shrink-0" />
+                <p className="font-semibold text-slate-600 text-xs leading-relaxed">
+                  {t('auth.authorized_notice')}
+                </p>
               </div>
             </div>
 
