@@ -49,14 +49,20 @@ function logAudit(entityType, entityId, action, performedBy, performedByName, ol
   }
 }
 
-// Authentication & Authorization Helpers
+// Authentication & Token Helpers
+function extractUserIdFromToken(token) {
+  if (!token || !token.startsWith('token-')) return null;
+  const rest = token.slice(6);
+  const lastDash = rest.lastIndexOf('-');
+  return lastDash !== -1 ? rest.slice(0, lastDash) : rest;
+}
+
 function getAuthUser(req) {
   const authHeader = req.headers.authorization;
-  if (authHeader) {
+  if (authHeader && authHeader.startsWith('Bearer ')) {
     const token = authHeader.replace('Bearer ', '').trim();
-    const parts = token.split('-');
-    if (parts.length >= 2) {
-      const userId = parts[1];
+    const userId = extractUserIdFromToken(token);
+    if (userId) {
       const user = db.prepare('SELECT * FROM users WHERE id = ?').get(userId);
       if (user) return user;
     }
@@ -67,6 +73,38 @@ function getAuthUser(req) {
   }
   return null;
 }
+
+// Ensure Administrator accounts exist
+function ensureAdminAccounts() {
+  const admins = [
+    {
+      id: 'user-admin-01',
+      email: 'admin@losijordan.gov.jo',
+      fullName: 'Prof. Ibrahim Al-Jarrah (Lead Admin)',
+      phone: '00962778238714'
+    },
+    {
+      id: 'user-admin-02',
+      email: 'ayman.arabiat@bau.edu.jo',
+      fullName: 'Dr. Ayman Alarabiat (Admin)',
+      phone: ''
+    }
+  ];
+
+  for (const a of admins) {
+    const existing = db.prepare('SELECT id FROM users WHERE LOWER(email) = ?').get(a.email.toLowerCase());
+    if (!existing) {
+      db.prepare(`
+        INSERT INTO users (id, email, password_hash, full_name, role, phone, active)
+        VALUES (?, ?, ?, ?, 'admin', ?, 1)
+      `).run(a.id, a.email.toLowerCase(), hashPassword('Admin@2026'), a.fullName, a.phone);
+      console.log(`Initialized Admin account: ${a.email} (Password: Admin@2026)`);
+    } else {
+      db.prepare("UPDATE users SET role = 'admin', active = 1 WHERE id = ?").run(existing.id);
+    }
+  }
+}
+ensureAdminAccounts();
 
 // Strict Admin-only middleware: Blocks evaluators from modifying questions, municipalities, or system configuration
 function requireAdmin(req, res, next) {
@@ -129,13 +167,6 @@ app.post('/api/auth/login', (req, res) => {
     token: `token-${user.id}-${Date.now()}`
   });
 });
-
-function extractUserIdFromToken(token) {
-  if (!token || !token.startsWith('token-')) return null;
-  const rest = token.slice(6);
-  const lastDash = rest.lastIndexOf('-');
-  return lastDash !== -1 ? rest.slice(0, lastDash) : rest;
-}
 
 app.get('/api/auth/me', (req, res) => {
   const authHeader = req.headers.authorization;

@@ -94,9 +94,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       return;
     }
     if (target === 'admin') {
-      await login('admin@losijordan.gov.jo', 'Admin@2026');
+      const adminEmail = localStorage.getItem('losi_admin_email') || 'admin@losijordan.gov.jo';
+      await login(adminEmail, 'Admin@2026');
     } else {
-      // Switch to evaluator by email
+      if (user?.email) {
+        localStorage.setItem('losi_admin_email', user.email);
+      }
       await login(target, 'Evaluator@2026');
     }
   };

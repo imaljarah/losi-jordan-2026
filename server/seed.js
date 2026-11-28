@@ -130,15 +130,33 @@ export function runSeed(options = { preserveAnswers: false }) {
     }
   }
 
-  // 6. Administrator Account
-  const adminId = 'user-admin-01';
-  const existingAdmin = db.prepare('SELECT id FROM users WHERE email = ?').get('admin@losijordan.gov.jo');
-  if (!existingAdmin) {
-    db.prepare(`
-      INSERT INTO users (id, email, password_hash, full_name, role, phone, active)
-      VALUES (?, 'admin@losijordan.gov.jo', ?, 'Prof. Ibrahim Al-Jarrah (Lead Admin)', 'admin', '00962778238714', 1)
-    `).run(adminId, hashPassword('Admin@2026'));
-    console.log('Created Admin user: admin@losijordan.gov.jo (Password: Admin@2026)');
+  // 6. Administrator Accounts
+  const admins = [
+    {
+      id: 'user-admin-01',
+      email: 'admin@losijordan.gov.jo',
+      fullName: 'Prof. Ibrahim Al-Jarrah (Lead Admin)',
+      phone: '00962778238714'
+    },
+    {
+      id: 'user-admin-02',
+      email: 'ayman.arabiat@bau.edu.jo',
+      fullName: 'Dr. Ayman Alarabiat (Admin)',
+      phone: ''
+    }
+  ];
+
+  for (const adm of admins) {
+    const existingAdmin = db.prepare('SELECT id FROM users WHERE LOWER(email) = ?').get(adm.email.toLowerCase());
+    if (!existingAdmin) {
+      db.prepare(`
+        INSERT INTO users (id, email, password_hash, full_name, role, phone, active)
+        VALUES (?, ?, ?, ?, 'admin', ?, 1)
+      `).run(adm.id, adm.email.toLowerCase(), hashPassword('Admin@2026'), adm.fullName, adm.phone);
+      console.log(`Created Admin user: ${adm.email} (Password: Admin@2026)`);
+    } else {
+      db.prepare("UPDATE users SET role = 'admin', active = 1 WHERE id = ?").run(existingAdmin.id);
+    }
   }
 
   // 7. Evaluators
