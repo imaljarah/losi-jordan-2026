@@ -18,6 +18,7 @@ import { Settings } from './pages/Settings';
 import { EvaluatorResults } from './pages/EvaluatorResults';
 import { RaciMatrix } from './components/RaciMatrix';
 import { Analytics2022 } from './pages/Analytics2022';
+import { Profile } from './pages/Profile';
 import { Login } from './pages/Login';
 
 export const App: React.FC = () => {
@@ -66,7 +67,7 @@ export const App: React.FC = () => {
     <div className="min-h-screen bg-slate-50 text-slate-800 flex flex-col font-sans" dir={dir}>
       
       {/* Top Navbar */}
-      <Navbar onToggleSidebar={() => setIsSidebarOpen(!isSidebarOpen)} />
+      <Navbar onToggleSidebar={() => setIsSidebarOpen(!isSidebarOpen)} onNavigate={navigateTo} />
 
       <div className="flex-1 flex">
         {/* Left Sidebar */}
@@ -99,6 +100,9 @@ export const App: React.FC = () => {
 
             {/* Platform Permissions & Governance RACI Matrix (Accessible to Admin & Evaluator) */}
             {currentTab === 'raci_matrix' && <RaciMatrix />}
+
+            {/* User Profile & Account Management (Accessible to Admin & Evaluator) */}
+            {currentTab === 'profile' && <Profile onNavigate={navigateTo} />}
 
             {/* 2022 Study Benchmark & Longitudinal Analytics (Admin Only) */}
             {role === 'admin' && currentTab === 'analytics_2022' && <Analytics2022 />}

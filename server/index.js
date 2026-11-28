@@ -74,6 +74,51 @@ function getAuthUser(req) {
   return null;
 }
 
+// User & Evaluator Profile Serializers
+function formatUserProfile(user) {
+  if (!user) return null;
+  return {
+    id: user.id,
+    email: user.email,
+    fullName: user.full_name,
+    fullNameAr: user.full_name_ar || '',
+    role: user.role,
+    phone: user.phone || '',
+    avatar: user.avatar || '',
+    bio: user.bio || '',
+    jobTitle: user.job_title || '',
+    organization: user.organization || '',
+    department: user.department || '',
+    governorate: user.governorate || '',
+    website: user.website || '',
+    linkedinUrl: user.linkedin_url || '',
+    active: Boolean(user.active)
+  };
+}
+
+function formatEvaluatorProfile(evaluator) {
+  if (!evaluator) return null;
+  return {
+    id: evaluator.id,
+    userId: evaluator.user_id,
+    fullName: evaluator.full_name,
+    fullNameAr: evaluator.full_name_ar || '',
+    email: evaluator.email || '',
+    phone: evaluator.phone || '',
+    avatar: evaluator.avatar || '',
+    bio: evaluator.bio || '',
+    jobTitle: evaluator.job_title || '',
+    organization: evaluator.organization || '',
+    department: evaluator.department || '',
+    governorate: evaluator.governorate || '',
+    website: evaluator.website || '',
+    linkedinUrl: evaluator.linkedin_url || '',
+    accountStatus: evaluator.account_status,
+    needsReview: Boolean(evaluator.needs_review),
+    reviewReason: evaluator.review_reason
+  };
+}
+
 // Ensure Administrator accounts exist
 function ensureAdminAccounts() {
   const admins = [
@@ -149,21 +194,8 @@ app.post('/api/auth/login', (req, res) => {
   logAudit('users', user.id, 'LOGIN', user.id, user.full_name, null, null, req);
 
   res.json({
-    user: {
-      id: user.id,
-      email: user.email,
-      fullName: user.full_name,
-      role: user.role,
-      phone: user.phone
-    },
-    evaluator: evaluator ? {
-      id: evaluator.id,
-      fullName: evaluator.full_name,
-      email: evaluator.email,
-      phone: evaluator.phone,
-      accountStatus: evaluator.account_status,
-      needsReview: Boolean(evaluator.needs_review)
-    } : null,
+    user: formatUserProfile(user),
+    evaluator: formatEvaluatorProfile(evaluator),
     token: `token-${user.id}-${Date.now()}`
   });
 });
@@ -191,23 +223,201 @@ app.get('/api/auth/me', (req, res) => {
   }
 
   res.json({
-    user: {
-      id: user.id,
-      email: user.email,
-      fullName: user.full_name,
-      role: user.role,
-      phone: user.phone
-    },
-    evaluator: evaluator ? {
-      id: evaluator.id,
-      fullName: evaluator.full_name,
-      email: evaluator.email,
-      phone: evaluator.phone,
-      accountStatus: evaluator.account_status,
-      needsReview: Boolean(evaluator.needs_review)
-    } : null
+    user: formatUserProfile(user),
+    evaluator: formatEvaluatorProfile(evaluator)
   });
 });
+
+// Profile endpoints (Get and Update profile)
+app.get('/api/profile', (req, res) => {
+  const user = getAuthUser(req);
+  if (!user) {
+    return res.status(401).json({ error: 'Authentication required' });
+  }
+
+  let evaluator = null;
+  if (user.role === 'evaluator') {
+    evaluator = db.prepare('SELECT * FROM evaluators WHERE user_id = ? OR LOWER(email) = ?').get(user.id, user.email.toLowerCase());
+  }
+
+  let stats = null;
+  if (user.role === 'evaluator' && evaluator) {
+    const totalAssigned = db.prepare('SELECT COUNT(*) as c FROM assignments WHERE evaluator_id = ?').get(evaluator.id)?.c || 0;
+    const completed = db.prepare("SELECT COUNT(*) as c FROM assessments a JOIN assignments asn ON a.assignment_id = asn.id WHERE asn.evaluator_id = ? AND a.status IN ('submitted', 'approved')").get(evaluator.id)?.c || 0;
+    stats = { totalAssigned, completed };
+  }
+
+  res.json({
+    user: formatUserProfile(user),
+    evaluator: formatEvaluatorProfile(evaluator),
+    stats
+  });
+});
+
+const handleProfileUpdate = (req, res) => {
+  const user = getAuthUser(req);
+  if (!user) {
+    return res.status(401).json({ error: 'Authentication required' });
+  }
+
+  const {
+    fullName,
+    fullNameAr,
+    email,
+    phone,
+    avatar,
+    bio,
+    jobTitle,
+    organization,
+    department,
+    governorate,
+    website,
+    linkedinUrl,
+    currentPassword,
+    newPassword,
+    confirmPassword
+  } = req.body;
+
+  // 1. Email validation & collision check
+  let finalEmail = user.email;
+  if (email && email.trim() !== '') {
+    const normalizedEmail = email.toLowerCase().trim();
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(normalizedEmail)) {
+      return res.status(400).json({ error: 'Please enter a valid email address' });
+    }
+    const conflict = db.prepare('SELECT id FROM users WHERE LOWER(email) = ? AND id != ?').get(normalizedEmail, user.id);
+    if (conflict) {
+      return res.status(400).json({ error: 'This email address is already in use by another user account' });
+    }
+    finalEmail = normalizedEmail;
+  }
+
+  // 2. Name validation
+  const finalFullName = (fullName && fullName.trim() !== '') ? fullName.trim() : user.full_name;
+  const finalFullNameAr = fullNameAr !== undefined ? fullNameAr.trim() : (user.full_name_ar || '');
+
+  // 3. Password change (if requested)
+  let updatedPasswordHash = user.password_hash;
+  if (newPassword && newPassword.trim() !== '') {
+    if (!currentPassword) {
+      return res.status(400).json({ error: 'Current password is required to set a new password' });
+    }
+    const currentHashed = hashPassword(currentPassword);
+    if (user.password_hash !== currentHashed) {
+      return res.status(400).json({ error: 'Current password is incorrect' });
+    }
+    if (newPassword.length < 6) {
+      return res.status(400).json({ error: 'New password must be at least 6 characters long' });
+    }
+    if (confirmPassword && newPassword !== confirmPassword) {
+      return res.status(400).json({ error: 'New password and confirmation do not match' });
+    }
+    if (currentPassword === newPassword) {
+      return res.status(400).json({ error: 'New password cannot be the same as your current password' });
+    }
+    updatedPasswordHash = hashPassword(newPassword);
+  }
+
+  // 4. Update users table
+  const finalPhone = phone !== undefined ? phone.trim() : (user.phone || '');
+  const finalAvatar = avatar !== undefined ? avatar : (user.avatar || '');
+  const finalBio = bio !== undefined ? bio.trim() : (user.bio || '');
+  const finalJobTitle = jobTitle !== undefined ? jobTitle.trim() : (user.job_title || '');
+  const finalOrg = organization !== undefined ? organization.trim() : (user.organization || '');
+  const finalDept = department !== undefined ? department.trim() : (user.department || '');
+  const finalGov = governorate !== undefined ? governorate.trim() : (user.governorate || '');
+  const finalWebsite = website !== undefined ? website.trim() : (user.website || '');
+  const finalLinkedin = linkedinUrl !== undefined ? linkedinUrl.trim() : (user.linkedin_url || '');
+
+  db.prepare(`
+    UPDATE users SET
+      full_name = ?,
+      full_name_ar = ?,
+      email = ?,
+      phone = ?,
+      avatar = ?,
+      bio = ?,
+      job_title = ?,
+      organization = ?,
+      department = ?,
+      governorate = ?,
+      website = ?,
+      linkedin_url = ?,
+      password_hash = ?,
+      updated_at = CURRENT_TIMESTAMP
+    WHERE id = ?
+  `).run(
+    finalFullName,
+    finalFullNameAr,
+    finalEmail,
+    finalPhone,
+    finalAvatar,
+    finalBio,
+    finalJobTitle,
+    finalOrg,
+    finalDept,
+    finalGov,
+    finalWebsite,
+    finalLinkedin,
+    updatedPasswordHash,
+    user.id
+  );
+
+  // 5. If evaluator, synchronize corresponding evaluators record
+  let evaluator = db.prepare('SELECT * FROM evaluators WHERE user_id = ? OR LOWER(email) = ?').get(user.id, user.email.toLowerCase());
+  if (evaluator) {
+    db.prepare(`
+      UPDATE evaluators SET
+        full_name = ?,
+        full_name_ar = ?,
+        email = ?,
+        phone = ?,
+        avatar = ?,
+        bio = ?,
+        job_title = ?,
+        organization = ?,
+        department = ?,
+        governorate = ?,
+        website = ?,
+        linkedin_url = ?,
+        is_email_valid = 1,
+        needs_review = 0,
+        updated_at = CURRENT_TIMESTAMP
+      WHERE id = ?
+    `).run(
+      finalFullName,
+      finalFullNameAr,
+      finalEmail,
+      finalPhone,
+      finalAvatar,
+      finalBio,
+      finalJobTitle,
+      finalOrg,
+      finalDept,
+      finalGov,
+      finalWebsite,
+      finalLinkedin,
+      evaluator.id
+    );
+  }
+
+  logAudit('users', user.id, 'UPDATE_PROFILE', user.id, finalFullName, { email: user.email, name: user.full_name }, { email: finalEmail, name: finalFullName }, req);
+
+  // Fetch updated record
+  const updatedUser = db.prepare('SELECT * FROM users WHERE id = ?').get(user.id);
+  const updatedEval = evaluator ? db.prepare('SELECT * FROM evaluators WHERE id = ?').get(evaluator.id) : null;
+
+  res.json({
+    success: true,
+    message: 'Profile updated successfully',
+    user: formatUserProfile(updatedUser),
+    evaluator: formatEvaluatorProfile(updatedEval)
+  });
+};
+
+app.put('/api/profile', handleProfileUpdate);
+app.post('/api/profile', handleProfileUpdate);
 
 app.post('/api/auth/change-password', (req, res) => {
   const { currentPassword, newPassword, confirmPassword, userId: reqUserId, email: reqEmail } = req.body;

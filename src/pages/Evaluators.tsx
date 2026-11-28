@@ -430,11 +430,19 @@ export const Evaluators: React.FC<EvaluatorsProps> = ({ onNavigate }) => {
               <div>
                 <div className="flex items-start justify-between">
                   <div className="flex items-center space-x-3 rtl:space-x-reverse">
-                    <div className={`w-10 h-10 rounded-full flex items-center justify-center font-bold text-xs ${
-                      evaluator.needs_review ? 'bg-amber-100 text-amber-700' : 'bg-navy-900 text-white'
-                    }`}>
-                      {evaluator.full_name.charAt(0)}
-                    </div>
+                    {evaluator.avatar ? (
+                      <img
+                        src={evaluator.avatar}
+                        alt={evaluator.full_name}
+                        className="w-10 h-10 rounded-full object-cover ring-1 ring-slate-200"
+                      />
+                    ) : (
+                      <div className={`w-10 h-10 rounded-full flex items-center justify-center font-bold text-xs ${
+                        evaluator.needs_review ? 'bg-amber-100 text-amber-700' : 'bg-navy-900 text-white'
+                      }`}>
+                        {evaluator.full_name.charAt(0)}
+                      </div>
+                    )}
                     <div>
                       <h3 className="text-sm font-extrabold text-navy-900 font-arabic">
                         {evaluator.full_name}

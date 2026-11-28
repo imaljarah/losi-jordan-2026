@@ -1,15 +1,16 @@
 import React, { useState } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../context/LanguageContext';
-import { Globe, Shield, UserCheck, ChevronDown, Award, LogOut, KeyRound } from 'lucide-react';
+import { Globe, Shield, UserCheck, ChevronDown, Award, LogOut, KeyRound, User as UserIcon } from 'lucide-react';
 import { ChangePasswordModal } from '../ChangePasswordModal';
 import { JordanFlag } from '../JordanFlag';
 
 interface NavbarProps {
   onToggleSidebar: () => void;
+  onNavigate?: (tab: string, contextId?: string) => void;
 }
 
-export const Navbar: React.FC<NavbarProps> = ({ onToggleSidebar }) => {
+export const Navbar: React.FC<NavbarProps> = ({ onToggleSidebar, onNavigate }) => {
   const { user, evaluator, role, quickSwitch, logout } = useAuth();
   const { language, setLanguage, t } = useLanguage();
   const [showPasswordModal, setShowPasswordModal] = useState(false);
@@ -97,22 +98,44 @@ export const Navbar: React.FC<NavbarProps> = ({ onToggleSidebar }) => {
             <span>{language === 'en' ? 'العربية' : 'English'}</span>
           </button>
 
-          {/* User Badge */}
-          <div className="flex items-center space-x-2 rtl:space-x-reverse pl-2 rtl:pr-2 border-l rtl:border-r rtl:border-l-0 border-slate-200">
-            <div className={`w-8 h-8 rounded-full flex items-center justify-center font-bold text-xs text-white ${
-              role === 'admin' ? 'bg-navy-900 ring-2 ring-blue-500' : 'bg-emerald-600'
-            }`}>
-              {role === 'admin' ? <Shield className="w-4 h-4" /> : <UserCheck className="w-4 h-4" />}
-            </div>
-            <div className="hidden lg:block text-left rtl:text-right">
-              <div className="text-xs font-bold text-slate-800 truncate max-w-[140px]">
-                {evaluator?.full_name || user?.fullName || 'User'}
+          {/* User Profile Badge (Clickable) */}
+          <button
+            onClick={() => onNavigate && onNavigate('profile')}
+            className="flex items-center space-x-2 rtl:space-x-reverse pl-2 rtl:pr-2 border-l rtl:border-r rtl:border-l-0 border-slate-200 hover:bg-slate-100/80 px-2 py-1 rounded-xl transition-all cursor-pointer text-left rtl:text-right group"
+            title={t('nav.profile')}
+          >
+            {user?.avatar ? (
+              <img
+                src={user.avatar}
+                alt={user.fullName}
+                className="w-8 h-8 rounded-full object-cover ring-2 ring-blue-500 shadow-xs shrink-0 group-hover:scale-105 transition-transform"
+              />
+            ) : (
+              <div className={`w-8 h-8 rounded-full flex items-center justify-center font-bold text-xs text-white shrink-0 group-hover:scale-105 transition-transform ${
+                role === 'admin' ? 'bg-navy-900 ring-2 ring-blue-500' : 'bg-emerald-600'
+              }`}>
+                {role === 'admin' ? <Shield className="w-4 h-4" /> : <UserCheck className="w-4 h-4" />}
+              </div>
+            )}
+            <div className="hidden lg:block">
+              <div className="text-xs font-bold text-slate-800 truncate max-w-[140px] group-hover:text-blue-600 transition-colors">
+                {user?.fullName || evaluator?.full_name || 'User'}
               </div>
               <div className="text-[10px] font-medium text-slate-500 capitalize">
                 {role === 'admin' ? 'System Administrator' : 'Accredited Assessor'}
               </div>
             </div>
-          </div>
+          </button>
+
+          {/* Profile Quick Button */}
+          <button
+            onClick={() => onNavigate && onNavigate('profile')}
+            className="flex items-center space-x-1.5 rtl:space-x-reverse px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 border border-slate-300 transition-colors cursor-pointer"
+            title={t('nav.profile')}
+          >
+            <UserIcon className="w-3.5 h-3.5 text-blue-600" />
+            <span className="hidden sm:inline">{t('nav.profile')}</span>
+          </button>
 
           {/* Change Password Button */}
           <button
@@ -120,7 +143,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onToggleSidebar }) => {
             className="flex items-center space-x-1.5 rtl:space-x-reverse px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 border border-slate-300 transition-colors cursor-pointer"
             title={t('auth.change_password')}
           >
-            <KeyRound className="w-3.5 h-3.5 text-blue-600" />
+            <KeyRound className="w-3.5 h-3.5 text-amber-600" />
             <span className="hidden sm:inline">{t('auth.change_password')}</span>
           </button>
 

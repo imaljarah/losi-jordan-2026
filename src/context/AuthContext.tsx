@@ -8,6 +8,8 @@ interface AuthContextType {
   login: (email: string, password?: string) => Promise<boolean>;
   logout: () => void;
   quickSwitch: (target: 'admin' | string) => Promise<void>;
+  updateProfile: (profileData: any) => Promise<{ success: boolean; error?: string; user?: User }>;
+  refreshUser: () => Promise<void>;
   loading: boolean;
 }
 
@@ -18,6 +20,8 @@ const AuthContext = createContext<AuthContextType>({
   login: async () => false,
   logout: () => {},
   quickSwitch: async () => {},
+  updateProfile: async () => ({ success: false, error: 'Not implemented' }),
+  refreshUser: async () => {},
   loading: true
 });
 
@@ -104,6 +108,39 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
+  const updateProfile = async (profileData: any): Promise<{ success: boolean; error?: string; user?: User }> => {
+    try {
+      const token = localStorage.getItem('losi_auth_token');
+      const res = await fetch('/api/profile', {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {})
+        },
+        body: JSON.stringify(profileData)
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        return { success: false, error: data.error || 'Failed to update profile' };
+      }
+      if (data.user) {
+        setUser(data.user);
+      }
+      if (data.evaluator) {
+        setEvaluator(data.evaluator);
+      }
+      window.dispatchEvent(new CustomEvent('losi-data-changed'));
+      return { success: true, user: data.user };
+    } catch (err: any) {
+      console.error('Update profile error:', err);
+      return { success: false, error: err.message || 'Network error occurred while updating profile' };
+    }
+  };
+
+  const refreshUser = async () => {
+    await fetchSession();
+  };
+
   return (
     <AuthContext.Provider value={{
       user,
@@ -112,6 +149,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       login,
       logout,
       quickSwitch,
+      updateProfile,
+      refreshUser,
       loading
     }}>
       {children}

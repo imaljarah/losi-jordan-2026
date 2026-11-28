@@ -4,16 +4,35 @@ export interface User {
   id: string;
   email: string;
   fullName: string;
+  fullNameAr?: string;
   role: Role;
   phone?: string;
+  avatar?: string;
+  bio?: string;
+  jobTitle?: string;
+  organization?: string;
+  department?: string;
+  governorate?: string;
+  website?: string;
+  linkedinUrl?: string;
+  active?: boolean;
 }
 
 export interface Evaluator {
   id: string;
   user_id?: string;
   full_name: string;
+  full_name_ar?: string;
   email?: string;
   phone?: string;
+  avatar?: string;
+  bio?: string;
+  job_title?: string;
+  organization?: string;
+  department?: string;
+  governorate?: string;
+  website?: string;
+  linkedin_url?: string;
   is_email_valid: boolean;
   needs_review: boolean;
   review_reason?: string;

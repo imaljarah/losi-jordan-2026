@@ -17,7 +17,8 @@ import {
   ExternalLink,
   ShieldCheck,
   LogOut,
-  History
+  History,
+  User as UserIcon
 } from 'lucide-react';
 
 interface SidebarProps {
@@ -85,6 +86,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ currentTab, onSelectTab, isOpe
     { id: 'reports', label: t('nav.reports'), icon: FileSpreadsheet },
     { id: 'raci_matrix', label: t('nav.raci_matrix'), icon: ShieldCheck },
     { id: 'settings', label: t('nav.settings'), icon: Settings },
+    { id: 'profile', label: t('nav.profile'), icon: UserIcon },
   ];
 
   const evaluatorNavItems = [
@@ -92,6 +94,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ currentTab, onSelectTab, isOpe
     { id: 'my_results', label: t('nav.my_results'), icon: BarChart3 },
     { id: 'questions_reference', label: t('nav.questions'), icon: HelpCircle, badge: String(counts.questions ?? 100) },
     { id: 'raci_matrix', label: t('nav.raci_matrix'), icon: ShieldCheck },
+    { id: 'profile', label: t('nav.profile'), icon: UserIcon },
   ];
 
   const navItems = role === 'admin' ? adminNavItems : evaluatorNavItems;
@@ -185,12 +188,37 @@ export const Sidebar: React.FC<SidebarProps> = ({ currentTab, onSelectTab, isOpe
             <span className="font-medium">Active Session:</span>
             <span className="text-emerald-400 font-semibold capitalize">{role}</span>
           </div>
-          <div className="text-xs font-bold text-white truncate">
-            {evaluator?.full_name || user?.fullName}
-          </div>
-          <div className="text-[11px] text-slate-400 truncate mt-0.5">
-            {user?.email}
-          </div>
+
+          <button
+            onClick={() => {
+              onSelectTab('profile');
+              onClose();
+            }}
+            className="w-full text-left rtl:text-right group p-2 -mx-2 rounded-xl hover:bg-navy-800 transition-colors flex items-center space-x-3 rtl:space-x-reverse cursor-pointer"
+            title={t('nav.profile')}
+          >
+            {user?.avatar ? (
+              <img
+                src={user.avatar}
+                alt={user.fullName}
+                className="w-9 h-9 rounded-full object-cover ring-2 ring-blue-500 shadow-xs shrink-0 group-hover:scale-105 transition-transform"
+              />
+            ) : (
+              <div className={`w-9 h-9 rounded-full flex items-center justify-center font-bold text-xs text-white shrink-0 group-hover:scale-105 transition-transform ${
+                role === 'admin' ? 'bg-blue-600' : 'bg-emerald-600'
+              }`}>
+                <UserIcon className="w-4 h-4" />
+              </div>
+            )}
+            <div className="flex-1 min-w-0">
+              <div className="text-xs font-bold text-white truncate group-hover:text-blue-300 transition-colors">
+                {user?.fullName || evaluator?.full_name}
+              </div>
+              <div className="text-[11px] text-slate-400 truncate">
+                {user?.email}
+              </div>
+            </div>
+          </button>
 
           {/* Sign Out Button in Sidebar */}
           <button

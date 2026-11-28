@@ -22,8 +22,17 @@ export function initSchema() {
       email TEXT UNIQUE NOT NULL,
       password_hash TEXT NOT NULL,
       full_name TEXT NOT NULL,
+      full_name_ar TEXT,
       role TEXT NOT NULL CHECK (role IN ('admin', 'evaluator')),
       phone TEXT,
+      avatar TEXT,
+      bio TEXT,
+      job_title TEXT,
+      organization TEXT,
+      department TEXT,
+      governorate TEXT,
+      website TEXT,
+      linkedin_url TEXT,
       active INTEGER DEFAULT 1,
       created_at TEXT DEFAULT (datetime('now')),
       updated_at TEXT DEFAULT (datetime('now'))
@@ -34,8 +43,17 @@ export function initSchema() {
       id TEXT PRIMARY KEY,
       user_id TEXT REFERENCES users(id) ON DELETE SET NULL,
       full_name TEXT NOT NULL,
+      full_name_ar TEXT,
       email TEXT,
       phone TEXT,
+      avatar TEXT,
+      bio TEXT,
+      job_title TEXT,
+      organization TEXT,
+      department TEXT,
+      governorate TEXT,
+      website TEXT,
+      linkedin_url TEXT,
       is_email_valid INTEGER DEFAULT 0,
       needs_review INTEGER DEFAULT 0,
       review_reason TEXT,
@@ -227,6 +245,37 @@ export function initSchema() {
     CREATE INDEX IF NOT EXISTS idx_final_answers_muni ON final_answers(municipality_id);
     CREATE INDEX IF NOT EXISTS idx_audit_logs_entity ON audit_logs(entity_type, entity_id);
   `);
+
+  // Dynamic Migrations: ensure new profile columns exist on existing databases
+  try {
+    const profileColumns = [
+      { name: 'avatar', type: 'TEXT' },
+      { name: 'bio', type: 'TEXT' },
+      { name: 'full_name_ar', type: 'TEXT' },
+      { name: 'job_title', type: 'TEXT' },
+      { name: 'organization', type: 'TEXT' },
+      { name: 'department', type: 'TEXT' },
+      { name: 'governorate', type: 'TEXT' },
+      { name: 'website', type: 'TEXT' },
+      { name: 'linkedin_url', type: 'TEXT' }
+    ];
+
+    const userCols = db.prepare("PRAGMA table_info(users)").all().map(c => c.name);
+    for (const col of profileColumns) {
+      if (!userCols.includes(col.name)) {
+        db.exec(`ALTER TABLE users ADD COLUMN ${col.name} ${col.type};`);
+      }
+    }
+
+    const evalCols = db.prepare("PRAGMA table_info(evaluators)").all().map(c => c.name);
+    for (const col of profileColumns) {
+      if (!evalCols.includes(col.name)) {
+        db.exec(`ALTER TABLE evaluators ADD COLUMN ${col.name} ${col.type};`);
+      }
+    }
+  } catch (migErr) {
+    console.error('Profile columns migration notice:', migErr.message);
+  }
 }
 
 export function generateUUID() {
